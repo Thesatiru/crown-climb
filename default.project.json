@@ -1,0 +1,35 @@
+{
+  "name": "crown-climb",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "MatchInfo": {
+        "$className": "Folder"
+      },
+      "Remotes": {
+        "$className": "Folder",
+        "RequestJoin": {
+          "$className": "RemoteEvent"
+        },
+        "MatchResults": {
+          "$className": "RemoteEvent"
+        }
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    }
+  }
+}
