@@ -27,6 +27,16 @@ Para testar com mais de um jogador: aba **Test** > **Clients and Servers**, esco
 - Quem chega com a partida rolando aparece no lobby e pode entrar pelo botão.
 - Quem morre ou cai do mapa durante a partida volta para a base da montanha.
 
+## Coroa (início da Fase 1)
+
+- Abertura de 1 minuto sem rei: quem fizer mais pontos no topo vira o primeiro rei.
+- Na coroação, o rei vai para o topo e todos os outros voltam para a base.
+- Cada príncipe tem uma barra: enche no topo, desce devagar fora dele e trava com 2 ou mais príncipes no topo.
+- Quem fica 20 s no topo toma a coroa e ganha um bônus. O rei ganha pontos por segundo de reinado.
+- Se o rei morrer (inclusive apertando Reset ou caindo do mapa), ele perde a coroa e renasce na base. A coroa vai para quem tem mais pontos, e só essa pessoa é levada ao topo.
+- Se o rei sair do jogo, acontece o mesmo (provisório, ajustável na Config).
+- O rei tem uma marca "REI" em cima da cabeça até a coroa ser modelada.
+
 ## Onde fica cada coisa
 
 | Arquivo | O que faz |
@@ -35,9 +45,10 @@ Para testar com mais de um jogador: aba **Test** > **Clients and Servers**, esco
 | `src/shared/Types.luau` | Tipos usados pelo servidor e pelo cliente. |
 | `src/server/init.server.luau` | Liga os serviços do servidor. |
 | `src/server/MapService.luau` | Encontra ou cria o mapa e teleporta jogadores. |
-| `src/server/ScoreService.luau` | Conta os pontos de quem está no topo. |
+| `src/server/ScoreService.luau` | Guarda os pontos de cada jogador. |
+| `src/server/CrownService.luau` | Abertura, coroação, barras dos príncipes e pontos do rei. |
 | `src/server/RoundService.luau` | Ciclo da partida: lobby, contagem, partida e ranking. |
-| `src/client/init.client.luau` | Interface provisória: tempo, pontos, botão de entrar e ranking. |
+| `src/client/init.client.luau` | Interface provisória: tempo, pontos, coroa, barra, botão de entrar e ranking. |
 
 ## Montando o mapa de verdade
 

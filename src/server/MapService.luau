@@ -170,13 +170,13 @@ local function getRefs(): MapRefs
 	return refs
 end
 
--- Move o personagem do jogador para cima de uma Part. Sem personagem, não faz nada.
-local function teleport(player: Player, target: BasePart)
+-- Move o personagem do jogador para um ponto, um pouco acima dele. Sem personagem, não faz nada.
+local function teleport(player: Player, target: CFrame)
 	local character = player.Character
 	if not character or not character:FindFirstChild("HumanoidRootPart") then
 		return
 	end
-	character:PivotTo(target.CFrame + Vector3.new(0, Config.Map.SpawnHeightOffset, 0))
+	character:PivotTo(target + Vector3.new(0, Config.Map.SpawnHeightOffset, 0))
 end
 
 function MapService.init()
@@ -189,13 +189,19 @@ function MapService.getLobbySpawn(): SpawnLocation
 end
 
 function MapService.sendToLobby(player: Player)
-	teleport(player, getRefs().lobbySpawn)
+	teleport(player, getRefs().lobbySpawn.CFrame)
 end
 
 -- Manda para a base de uma face sorteada, para os jogadores não começarem todos juntos.
 function MapService.sendToBase(player: Player)
 	local spawns = getRefs().baseSpawns
-	teleport(player, spawns[random:NextInteger(1, #spawns)])
+	teleport(player, spawns[random:NextInteger(1, #spawns)].CFrame)
+end
+
+-- Manda para o centro do topo, na altura do chão da área do topo. Usado na coroação do rei.
+function MapService.sendToSummit(player: Player)
+	local zone = getRefs().topZone
+	teleport(player, zone.CFrame * CFrame.new(0, -zone.Size.Y / 2, 0))
 end
 
 -- Diz se uma posição está dentro da área do topo (funciona mesmo se a Part estiver girada).

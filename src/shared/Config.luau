@@ -28,8 +28,36 @@ local Config = {
 		LoopCheckSeconds = 0.5,
 	},
 
+	Crown = {
+		-- Abertura: duração (segundos). Nela ainda não há rei e quem fizer mais pontos no topo vira o primeiro rei.
+		OpeningSeconds = 60,
+		-- Tempo que um príncipe precisa ficar no topo para tomar a coroa (segundos).
+		CaptureSeconds = 20,
+		-- Quanto a barra desce por segundo fora do topo (em segundos de barra).
+		-- Com 0.25, uma barra cheia de 20 s leva 80 s para zerar.
+		ProgressDecayPerSecond = 0.25,
+		-- Pontos por segundo de reinado.
+		PointsPerSecondAsKing = 1,
+		-- Bônus por conquistar a coroa.
+		CaptureBonusPoints = 10,
+		-- Se o rei morrer (apertando Reset, caindo do mapa ou de qualquer outro jeito), ele perde
+		-- a coroa e renasce na base como príncipe. Assim, cair custa caro e o Reset não serve
+		-- de atalho para voltar ao topo. A coroa vai para quem tem mais pontos (só ele vai ao topo).
+		-- Com false, o rei renasce no topo e continua rei.
+		KingLosesCrownOnDeath = true,
+		-- PROVISÓRIO (ponto em aberto no documento de design): se o rei sair do jogo,
+		-- a coroa vai na hora para quem tem mais pontos (só ele vai ao topo).
+		-- Com false, a coroa fica vaga até alguém encher a barra.
+		GiveCrownToTopScorerWhenKingLeaves = true,
+		-- Texto e cor da marca em cima da cabeça do rei (provisório, até ter a coroa modelada).
+		KingMarkerText = "REI",
+		KingMarkerColor = Color3.fromRGB(255, 200, 40),
+		KingMarkerOffset = Vector3.new(0, 3, 0),
+		KingMarkerSize = UDim2.fromOffset(100, 40),
+	},
+
 	Score = {
-		-- Pontos ganhos por segundo em cima do topo.
+		-- Pontos ganhos por segundo em cima do topo (só durante a abertura).
 		PointsPerSecondOnTop = 1,
 		-- De quanto em quanto tempo o servidor confere quem está no topo (segundos).
 		TickSeconds = 0.25,

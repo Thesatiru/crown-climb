@@ -3,6 +3,7 @@
 --   - texto no topo com a fase da partida e o tempo
 --   - pontos do jogador
 --   - botão "Entrar na partida" para quem chegou com a partida rolando
+--   - quem é o rei, a abertura e a barra para tomar a coroa
 --   - ranking no fim da partida
 -- A interface de verdade será feita depois. Esta serve para testar o ciclo.
 
@@ -28,6 +29,12 @@ local TEXTS = {
 	Playing = "Tempo restante: %s",
 	Results = "Fim da partida!",
 	Points = "Pontos: %d",
+	Opening = "Abertura: %d s  -  quem fizer mais pontos no topo vira rei",
+	King = "Rei: %s",
+	YouAreKing = "Você é o rei! Defenda o topo",
+	NoKing = "Coroa vaga: fique no topo para tomar",
+	Contested = "Topo disputado! Derrube os outros",
+	Bar = "Coroa: %d / %d s",
 	Join = "Entrar na partida",
 	RankingTitle = "Ranking",
 	RankingLine = "%dº  %s  -  %d pts",
@@ -41,6 +48,8 @@ local UI = {
 	PanelTransparency = 0.3,
 	ButtonColor = Color3.fromRGB(255, 190, 40),
 	ButtonTextColor = Color3.fromRGB(30, 30, 30),
+	BarColor = Color3.fromRGB(255, 200, 40),
+	BarBackgroundColor = Color3.fromRGB(60, 60, 70),
 	MaxRankingLines = 10,
 	RankingLineHeight = 28,
 }
@@ -82,6 +91,45 @@ local pointsLabel: TextLabel = create("TextLabel", {
 	TextScaled = true,
 	Visible = false,
 }, screen)
+
+local crownLabel: TextLabel = create("TextLabel", {
+	Name = "Crown",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 92),
+	Size = UDim2.new(0, 420, 0, 28),
+	BackgroundColor3 = UI.PanelColor,
+	BackgroundTransparency = UI.PanelTransparency,
+	Font = UI.Font,
+	TextColor3 = UI.BarColor,
+	TextScaled = true,
+	Visible = false,
+}, screen)
+
+-- Barra para tomar a coroa: um fundo e um preenchimento que cresce da esquerda para a direita.
+local barFrame: Frame = create("Frame", {
+	Name = "CrownBar",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -110),
+	Size = UDim2.new(0, 320, 0, 28),
+	BackgroundColor3 = UI.BarBackgroundColor,
+	Visible = false,
+}, screen)
+local barFill: Frame = create("Frame", {
+	Name = "Fill",
+	Size = UDim2.fromScale(0, 1),
+	BackgroundColor3 = UI.BarColor,
+	BorderSizePixel = 0,
+}, barFrame)
+local barText: TextLabel = create("TextLabel", {
+	Name = "Label",
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Font = UI.Font,
+	TextColor3 = UI.TextColor,
+	TextStrokeTransparency = 0.5,
+	TextScaled = true,
+	ZIndex = 2,
+}, barFrame)
 
 local joinButton: TextButton = create("TextButton", {
 	Name = "JoinButton",
@@ -143,6 +191,43 @@ local function showRanking(ranking: { Types.RankingEntry })
 	end)
 end
 
+-- Parte da coroa: quem é o rei, a abertura e a barra do próprio jogador.
+local function updateCrown(playing: boolean, inMatch: boolean)
+	crownLabel.Visible = playing
+	barFrame.Visible = false
+	if not playing then
+		return
+	end
+
+	local kingUserId = (matchInfo:GetAttribute("KingUserId") :: number?) or 0
+	local openingEndsAt = (matchInfo:GetAttribute("OpeningEndsAt") :: number?) or 0
+	local openingLeft = openingEndsAt - Workspace:GetServerTimeNow()
+	local isKing = kingUserId == player.UserId
+
+	if kingUserId == 0 and openingLeft > 0 then
+		crownLabel.Text = string.format(TEXTS.Opening, math.ceil(openingLeft))
+		return
+	elseif isKing then
+		crownLabel.Text = TEXTS.YouAreKing
+	elseif matchInfo:GetAttribute("Contested") == true then
+		crownLabel.Text = TEXTS.Contested
+	elseif kingUserId == 0 then
+		crownLabel.Text = TEXTS.NoKing
+	else
+		local king = Players:GetPlayerByUserId(kingUserId)
+		crownLabel.Text = string.format(TEXTS.King, if king then king.DisplayName else "?")
+	end
+
+	-- A barra só aparece para príncipes que já começaram a enchê-la.
+	local barSeconds = (player:GetAttribute("CrownProgress") :: number?) or 0
+	if inMatch and not isKing and barSeconds > 0 then
+		local capture = Config.Crown.CaptureSeconds
+		barFrame.Visible = true
+		barFill.Size = UDim2.fromScale(math.clamp(barSeconds / capture, 0, 1), 1)
+		barText.Text = string.format(TEXTS.Bar, math.floor(barSeconds), capture)
+	end
+end
+
 -- Atualiza a tela a cada quadro com o que o servidor publicou.
 local function updateHud()
 	local state = matchInfo:GetAttribute("State") :: Types.MatchState?
@@ -165,6 +250,8 @@ local function updateHud()
 	pointsLabel.Text = string.format(TEXTS.Points, (player:GetAttribute("Points") :: number?) or 0)
 
 	joinButton.Visible = Config.Round.AllowLateJoin and state == "Playing" and not inMatch
+
+	updateCrown(state == "Playing", inMatch)
 end
 
 joinButton.Activated:Connect(function()
