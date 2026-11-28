@@ -37,6 +37,13 @@ Para testar com mais de um jogador: aba **Test** > **Clients and Servers**, esco
 - Se o rei sair do jogo, acontece o mesmo (provisório, ajustável na Config).
 - O rei tem uma marca "REI" em cima da cabeça até a coroa ser modelada.
 
+## Empurrão básico
+
+- PC: botão esquerdo do mouse. Celular: botão "Empurrar" na tela. Controle: R2.
+- Empurra todos os jogadores dentro de um cone na frente do personagem, inclusive o rei.
+- Quem é empurrado vira boneco mole, voa para trás girando e fica caído no chão. Passado o atordoamento, levanta quando o jogador andar ou pular. Há um tempo de espera entre empurrões.
+- O servidor decide se o empurrão vale; o computador de quem foi empurrado aplica o efeito. Valores na Config (seção `Push`).
+
 ## Onde fica cada coisa
 
 | Arquivo | O que faz |
@@ -47,8 +54,11 @@ Para testar com mais de um jogador: aba **Test** > **Clients and Servers**, esco
 | `src/server/MapService.luau` | Encontra ou cria o mapa e teleporta jogadores. |
 | `src/server/ScoreService.luau` | Guarda os pontos de cada jogador. |
 | `src/server/CrownService.luau` | Abertura, coroação, barras dos príncipes e pontos do rei. |
+| `src/server/PushService.luau` | Empurrão: confere o pedido e decide quem é empurrado. |
+| `src/server/RagdollService.luau` | Deixa o personagem mole (ragdoll) por um tempo. |
 | `src/server/RoundService.luau` | Ciclo da partida: lobby, contagem, partida e ranking. |
 | `src/client/init.client.luau` | Interface provisória: tempo, pontos, coroa, barra, botão de entrar e ranking. |
+| `src/client/PushController.luau` | Empurrão: controles e efeito de ser empurrado. |
 
 ## Montando o mapa de verdade
 

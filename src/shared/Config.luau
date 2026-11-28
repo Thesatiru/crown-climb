@@ -56,6 +56,42 @@ local Config = {
 		KingMarkerSize = UDim2.fromOffset(100, 40),
 	},
 
+	Push = {
+		-- Tempo de espera entre dois empurrões do mesmo jogador (segundos).
+		CooldownSeconds = 1.5,
+		-- Folga no tempo de espera conferido pelo servidor (segundos). Com atraso de conexão,
+		-- dois pedidos enviados com 1,5 s de diferença podem chegar um pouco mais próximos.
+		CooldownToleranceSeconds = 0.2,
+		-- Alcance do empurrão (studs), do centro de um personagem ao do outro.
+		Range = 8,
+		-- Folga no alcance conferido pelo servidor (studs). O servidor vê as posições com um
+		-- pouco de atraso; sem folga, empurrões que pareciam certos na tela seriam recusados.
+		RangeTolerance = 3,
+		-- Abertura do cone na frente do personagem (graus). 60 = 30 para cada lado.
+		-- Todos os jogadores dentro do cone são empurrados.
+		ConeAngleDegrees = 60,
+		-- Velocidade aplicada no alvo: para longe do atacante e para cima (studs por segundo).
+		-- Para ir mais longe, aumente os dois: mais para cima = mais tempo no ar = voa mais longe.
+		HorizontalSpeed = 30,
+		VerticalSpeed = 40,
+		-- Tempo mínimo que o alvo fica mole (ragdoll) e sem controle depois do empurrão (segundos).
+		-- Inclui o voo e o tempo caído. Depois disso, ele levanta quando o jogador andar ou pular.
+		StunSeconds = 1.5,
+		-- Se o jogador não se mexer, o personagem levanta sozinho depois deste tempo (segundos).
+		MaxRagdollSeconds = 6,
+		-- Folga do servidor ao aceitar o pedido de levantar (segundos), por causa do atraso de conexão.
+		RecoverToleranceSeconds = 0.3,
+		-- Ragdoll: quanto cada junta do boneco mole pode dobrar (graus). Maior = mais mole.
+		RagdollJointAngle = 60,
+		-- Ragdoll: quanto cada junta pode torcer para cada lado (graus).
+		RagdollTwistAngle = 45,
+		-- Giro aleatório dado no corpo ao ser empurrado (radianos por segundo). 0 = voa sem girar.
+		RagdollSpinSpeed = 10,
+		-- Controles. No celular, o botão "Empurrar" aparece na tela sozinho.
+		MouseInput = Enum.UserInputType.MouseButton1, -- PC: botão esquerdo do mouse
+		GamepadKey = Enum.KeyCode.ButtonR2, -- controle: gatilho direito
+	},
+
 	Score = {
 		-- Pontos ganhos por segundo em cima do topo (só durante a abertura).
 		PointsPerSecondOnTop = 1,

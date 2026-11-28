@@ -261,3 +261,7 @@ end)
 
 matchResultsEvent.OnClientEvent:Connect(showRanking)
 RunService.Heartbeat:Connect(updateHud)
+
+-- Empurrão básico: controles e efeito de ser empurrado (ver PushController).
+local PushController = require(script.PushController)
+PushController.init()

@@ -16,6 +16,15 @@
         },
         "MatchResults": {
           "$className": "RemoteEvent"
+        },
+        "RequestPush": {
+          "$className": "RemoteEvent"
+        },
+        "ApplyKnockback": {
+          "$className": "RemoteEvent"
+        },
+        "RecoverFromRagdoll": {
+          "$className": "RemoteEvent"
         }
       }
     },

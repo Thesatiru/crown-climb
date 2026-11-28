@@ -43,10 +43,14 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 | `src/server/MapService.luau` | módulo do servidor | Acha ou cria o mapa; teleporta (lobby, base, topo) |
 | `src/server/ScoreService.luau` | módulo do servidor | Guarda pontos; pontos por ficar no topo na abertura |
 | `src/server/CrownService.luau` | módulo do servidor | Abertura, coroação, barras dos príncipes, pontos do rei |
+| `src/server/PushService.luau` | módulo do servidor | Empurrão: valida o pedido, acha os alvos no cone, avisa cada alvo |
+| `src/server/RagdollService.luau` | módulo do servidor | Boneco mole no servidor: solta as juntas, valida o pedido de levantar, levanta sozinho após o tempo máximo |
+| `src/shared/Ragdoll.luau` | ReplicatedStorage.Shared | Troca as juntas (Motor6D ou AnimationConstraint) por BallSocketConstraint e volta; usado pelos dois lados |
 | `src/server/RoundService.luau` | módulo do servidor | Ciclo: Waiting → Intermission → Playing → Results |
 | `src/client/init.client.luau` | StarterPlayerScripts.Client | Interface provisória criada por código |
+| `src/client/PushController.luau` | módulo do cliente | Empurrão: controles (mouse, botão na tela, R2) e efeito de ser empurrado |
 
-`default.project.json` também cria `ReplicatedStorage.MatchInfo` (Folder) e `ReplicatedStorage.Remotes` (`RequestJoin`, `MatchResults`). RemoteEvents novos entram ali.
+`default.project.json` também cria `ReplicatedStorage.MatchInfo` (Folder) e `ReplicatedStorage.Remotes` (`RequestJoin`, `MatchResults`, `RequestPush`, `ApplyKnockback`, `RecoverFromRagdoll`). RemoteEvents novos entram ali.
 
 **Como o servidor conversa com o cliente:**
 - Atributos em `MatchInfo`: `State`, `EndsAt`, `MinPlayers`, `KingUserId` (0 = sem rei), `OpeningEndsAt`, `Contested`.
@@ -62,6 +66,7 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 - **Abertura** (1º minuto): sem rei; quem fizer mais pontos no topo vira o primeiro rei.
 - **Coroação**: o rei vai para o topo e todos os outros voltam para a base.
 - **Rei que morre perde a coroa** (Reset, queda do mapa, qualquer morte): ele renasce na base como príncipe e a coroa vai para quem tem mais pontos. Só o herdeiro vai ao topo, e as barras zeram. Cair tem que custar caro, porque a montanha vai crescer (`Config.Crown.KingLosesCrownOnDeath`).
+- **Empurrão básico** (todos contra todos, inclusive o rei): clique esquerdo no PC, botão "Empurrar" na tela do celular, R2 no controle. Atinge **todos** dentro de um cone na frente do jogador; o alvo vira boneco mole (ragdoll, sem desmontar), voa para trás e para cima girando e fica caído pelo menos o tempo do atordoamento; depois disso levanta quando o jogador andar ou pular (ou sozinho após `MaxRagdollSeconds`). O servidor solta as juntas (todos veem); o cliente do alvo também solta, aplica o voo e o estado `Physics`, e ao levantar avisa o servidor (`RecoverFromRagdoll`, validado pelo tempo mínimo). Tempo de espera entre empurrões. **O servidor decide, o cliente do alvo aplica:** o servidor valida (partida, vivo, tempo de espera, alcance com folga para o atraso) e avisa o cliente de cada alvo, que aplica o impulso no próprio personagem (por causa do network ownership). Valores em `Config.Push`.
 - **Rei**: passiva + build de 3 habilidades; poder proporcional ao número de jogadores; ganha pontos por tempo de reinado.
 - **Príncipes**: passiva + 1 habilidade. Ficar 20 s no topo toma a coroa (+ bônus). A barra desce devagar fora do topo e trava com 2 ou mais príncipes no topo.
 - **Roubo de habilidade**: quem toma a coroa usa uma habilidade do rei anterior durante o próprio reinado.
@@ -73,12 +78,13 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 
 - **Fase 0 pronta e testada no Studio:** lobby, contagem, partida, pontos no topo, ranking, entrada no meio da partida, volta à base ao morrer.
 - **Fase 1 (fatia vertical) começou:** sistema da coroa feito (abertura, coroação, barra de 20 s com decaimento e trava, pontos e bônus do rei, marca "REI" provisória). Testado no Studio com 1, 2 e 3 jogadores.
+- **Empurrão básico feito e testado no Studio** (boneco mole, arremesso longe, levanta ao se mexer). Falta testar num servidor de verdade para sentir o atraso de rede; a animação de empurrar (feita pela equipe) vai ajudar a esconder esse atraso. Ponto fraco conhecido: um trapaceiro pode ignorar o aviso de empurrão no próprio cliente (dá para conferir no servidor mais tarde).
 - **Decisão provisória:** se o rei sair do jogo, a coroa vai para quem tem mais pontos, do mesmo jeito que quando ele morre (`Config.Crown.GiveCrownToTopScorerWhenKingLeaves`).
 
 ## Próximos passos (trilho principal da Fase 1, nesta ordem)
 
-1. Testar a coroa no Studio com 2 e 3 jogadores e ajustar.
-2. **Protótipo do empurrão básico** entre jogadores. Ponto de atenção: personagens têm física controlada pelo próprio cliente (network ownership), então empurrão aplicado só no servidor pode ser ignorado. O servidor decide se o empurrão vale (distância, cooldown) e o efeito precisa chegar ao personagem de forma justa mesmo com atraso de conexão.
+1. ~~Testar a coroa no Studio com 2 e 3 jogadores e ajustar.~~ Feito.
+2. ~~Protótipo do empurrão básico.~~ Feito.
 3. **Sistema de habilidades**: cooldown, build de 3 para o rei e 1 para o príncipe, configuração por tabela.
 4. **Passiva e 6 habilidades do primeiro rei** (ainda a escolher; sugestão: Rei do Ar, porque força a resolver o empurrão cedo).
 5. Roubo de habilidade ao tomar a coroa.
@@ -92,7 +98,6 @@ Tarefas livres (podem ser feitas em qualquer dia) e o backlog completo estão no
 ## Pontos em aberto (não decidir sozinho; perguntar)
 
 - Como evitar o rei que nunca cai (opção registrada: "cabeça a prêmio").
-- Como funciona o empurrão básico.
 - Número de jogadores por servidor e o que acontece com poucos jogadores.
 - O que acontece se o rei sair (hoje: provisório, ver acima).
 - Passiva e habilidades de cada rei; preços e moedas por colocação; eventos de cada mapa.
