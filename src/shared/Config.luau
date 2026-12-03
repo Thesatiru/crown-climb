@@ -171,7 +171,20 @@ local Config = {
 			King = "Air",
 			Category = "Mobility",
 			CooldownSeconds = 5,
-			Implemented = false,
+			Implemented = true,
+			-- Velocidade para cima no início do pulo (studs por segundo).
+			-- Altura aproximada = VerticalSpeed² / 392. Com 90, cerca de 20 studs
+			-- (o pulo normal sobe cerca de 7).
+			VerticalSpeed = 90,
+			-- Velocidade para a direção escolhida (studs por segundo). O pulo normal anda a 16.
+			-- Parado (sem apertar direção), o Super Pulo vai reto para cima.
+			HorizontalSpeed = 30,
+			-- Por quanto tempo a velocidade para a direção escolhida é mantida (segundos).
+			-- Sem isso, o controle normal do personagem no ar frearia o pulo quase na hora.
+			BoostSeconds = 0.6,
+			-- Giro do pulo: quantas voltas e em quanto tempo (segundos). Só visual.
+			SpinTurns = 1,
+			SpinSeconds = 0.7,
 		},
 		WindBall = {
 			Name = "Bola de Vento",
@@ -196,7 +209,12 @@ local Config = {
 			Name = "Pulo Duplo",
 			King = "Air",
 			CooldownSeconds = 7,
-			Implemented = false,
+			Implemented = true,
+			-- Velocidade para cima do pulo extra (studs por segundo). 50 = igual ao pulo normal.
+			VerticalSpeed = 50,
+			-- Tempo mínimo no ar antes do pulo extra valer (segundos). Evita que um toque só
+			-- no botão de pular gaste os dois pulos de uma vez.
+			MinAirSeconds = 0.15,
 		},
 		LightFeet = {
 			Name = "Pés Leves",

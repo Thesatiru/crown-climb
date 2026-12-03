@@ -31,7 +31,10 @@ local requestAbilityEvent = remotes:WaitForChild("RequestAbility") :: RemoteEven
 
 -- Código de cada habilidade já feita. Habilidade nova = um módulo novo na pasta Abilities
 -- e uma linha aqui (e Implemented = true na Config).
-local handlers: { [string]: Types.AbilityHandler } = {}
+local handlers: { [string]: Types.AbilityHandler } = {
+	SuperJump = require(script.Parent.Abilities.SuperJump),
+	DoubleJump = require(script.Parent.Abilities.DoubleJump),
+}
 
 local AbilityService = {}
 

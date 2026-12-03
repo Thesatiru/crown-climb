@@ -29,7 +29,10 @@ local requestAbilityEvent = remotes:WaitForChild("RequestAbility") :: RemoteEven
 local abilityActivatedEvent = remotes:WaitForChild("AbilityActivated") :: RemoteEvent
 
 -- Efeito de cada habilidade feita, no próprio personagem.
-local effects: { [string]: Types.AbilityEffect } = {}
+local effects: { [string]: Types.AbilityEffect } = {
+	SuperJump = require(script.Parent.Abilities.SuperJump),
+	DoubleJump = require(script.Parent.Abilities.DoubleJump),
+}
 
 -- Textos do painel provisório.
 local TEXTS = {
