@@ -216,7 +216,7 @@ local Config = {
 			King = "Air",
 			Category = "Mobility",
 			CooldownSeconds = 15,
-			Implemented = false,
+			Implemented = true,
 			-- Quanto tempo a coluna fica ativa (segundos).
 			DurationSeconds = 4,
 			-- Distância da coluna até quem usou, para a frente (studs).

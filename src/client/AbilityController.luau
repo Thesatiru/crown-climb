@@ -33,6 +33,7 @@ local effects: { [string]: Types.AbilityEffect } = {
 	SuperJump = require(script.Parent.Abilities.SuperJump),
 	DoubleJump = require(script.Parent.Abilities.DoubleJump),
 	WindBall = require(script.Parent.Abilities.WindBall),
+	Updraft = require(script.Parent.Abilities.Updraft),
 }
 
 -- Textos do painel provisório.

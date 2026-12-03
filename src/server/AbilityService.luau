@@ -35,6 +35,7 @@ local handlers: { [string]: Types.AbilityHandler } = {
 	SuperJump = require(script.Parent.Abilities.SuperJump),
 	DoubleJump = require(script.Parent.Abilities.DoubleJump),
 	WindBall = require(script.Parent.Abilities.WindBall),
+	Updraft = require(script.Parent.Abilities.Updraft),
 }
 
 local AbilityService = {}
