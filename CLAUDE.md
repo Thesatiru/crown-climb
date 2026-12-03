@@ -54,6 +54,7 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 | `src/shared/AbilityCatalog.luau` | ReplicatedStorage.Shared | Consulta reis, habilidades e passivas da Config; confere a Config ao iniciar (avisos no Output) |
 | `src/server/AbilityService.luau` | módulo do servidor | Habilidades: publica a build de cada jogador, valida o pedido e chama o módulo da habilidade |
 | `src/server/Abilities/` | módulos do servidor | Um módulo por habilidade feita (`activate`): decide o efeito e a força |
+| `src/server/AbilityEffects.luau` | módulo do servidor | Visuais das habilidades: pasta `Workspace.AbilityEffects` (fora do personagem, por causa do ragdoll), parte de enfeite sem colisão, partículas |
 | `src/client/AbilityController.luau` | módulo do cliente | Habilidades: teclas, pedido ao servidor, efeito quando aprovado e painel provisório de recargas |
 | `src/client/Abilities/` | módulos do cliente | Um módulo por habilidade feita (`apply` no próprio personagem; `init` opcional, ex.: Pulo Duplo escuta o pulo) |
 | `docs/roteiros-de-teste/` | (não vai para o Studio) | Roteiros para testar no Studio o que foi feito sem ele |
@@ -126,18 +127,21 @@ As habilidades que aparecem no protótipo do inventário eram só exemplo; valem
 - **Design do Rei do Ar fechado.**
 - **Sistema de habilidades (base) feito em 02/12/2026, ainda NÃO testado no Studio** (feito no notebook, validado só com `rojo build` e checagem de tipos). Roteiro de teste: `docs/roteiros-de-teste/2026-12-02-habilidades-base.md`.
   - Definições em `Config.Kings`, `Config.Abilities`, `Config.Passives` (categoria, recarga, `Implemented` e valores); regras, build padrão e teclas em `Config.AbilitySystem`.
-  - Todos usam a build padrão: rei = Super Pulo, Corrente de Ar, Corrente Ascendente + Pulo Duplo; príncipe = Super Pulo + Pulo Duplo. As habilidades com `Implemented = false` aparecem no painel como "ainda não feita".
+  - Todos usam a build padrão: rei = Super Pulo, Bola de Vento, Corrente Ascendente (as 3 de mobilidade) + Pulo Duplo; príncipe = Super Pulo + Pulo Duplo. As habilidades com `Implemented = false` aparecem no painel como "ainda não feita".
   - Teclas provisórias: Q/E/F no PC, X/Y/R1 no controle, botões na tela no celular.
   - O servidor confere: limite de frequência, partida rolando, jogador na partida, habilidade na build atual, habilidade feita, recarga, vivo e não caído (ragdoll).
   - Mesmo padrão do empurrão: o servidor decide e o cliente aplica no próprio personagem. Isso dá um atraso de ida e volta (o ping) entre apertar e pular; sentir num servidor de verdade se incomoda.
-  - Feitas: **Super Pulo** e **Pulo Duplo**. Habilidade nova = módulo em `src/server/Abilities/` + módulo em `src/client/Abilities/` + uma linha em cada lista (`handlers` e `effects`) + `Implemented = true`.
+  - Feitas: **Super Pulo**, **Pulo Duplo**, **Bola de Vento** e **Corrente Ascendente** (todas sem teste no Studio).
+  - Habilidade que afeta outros jogadores (ex.: Corrente Ascendente): o servidor confere quem é atingido e manda `AbilityActivated` para o cliente de **cada** atingido, que aplica o efeito no próprio personagem. O `AbilityController` aplica qualquer efeito aprovado pelo servidor, mesmo de habilidade que não está na build do jogador.
+  - Visuais criados pelo servidor (todos veem): bola presa ao personagem com Weld, coluna ancorada no chão (raio para baixo, ignorando personagens e partes sem colisão).
+  - Em aberto para os testes: o que acontece ao usar o Super Pulo em cima da Bola de Vento (hoje não há regra). Habilidade nova = módulo em `src/server/Abilities/` + módulo em `src/client/Abilities/` + uma linha em cada lista (`handlers` e `effects`) + `Implemented = true`.
 - **Decisão provisória:** se o rei sair do jogo, a coroa vai para quem tem mais pontos (`Config.Crown.GiveCrownToTopScorerWhenKingLeaves`).
 
 ## Próximos passos (trilho principal da Fase 1, nesta ordem)
 
 1. ~~Recarga do empurrão para 5 s.~~ Feito.
 2. ~~Base do sistema de habilidades com o Super Pulo e o Pulo Duplo.~~ Feito; **falta testar no Studio** (`docs/roteiros-de-teste/2026-12-02-habilidades-base.md`).
-3. Resto da mobilidade: Bola de Vento e Corrente Ascendente.
+3. ~~Resto da mobilidade: Bola de Vento e Corrente Ascendente.~~ Feito; **falta testar no Studio** (mesmo roteiro).
 4. Ataque e controle: Corrente de Ar, Pressão de Vento e, por último, o Tornado.
 5. Passivas restantes: Pés Leves e Pulo de Pressão.
 6. Roubo de habilidade ao tomar a coroa.
