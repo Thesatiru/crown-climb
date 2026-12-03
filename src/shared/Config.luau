@@ -105,7 +105,8 @@ local Config = {
 		-- Habilidades com Implemented = false aparecem no painel, mas ainda não funcionam.
 		DefaultBuild = {
 			King = "Air",
-			KingAbilities = { "SuperJump", "AirCurrent", "Updraft" },
+			-- Por enquanto, as 3 de mobilidade do Rei do Ar (as que já dá para testar).
+			KingAbilities = { "SuperJump", "WindBall", "Updraft" },
 			KingPassive = "DoubleJump",
 			PrinceAbilities = { "SuperJump" },
 			PrincePassive = "DoubleJump",
@@ -191,7 +192,24 @@ local Config = {
 			King = "Air",
 			Category = "Mobility",
 			CooldownSeconds = 15,
-			Implemented = false,
+			Implemented = true,
+			-- Quanto tempo o jogador fica em cima da bola (segundos).
+			DurationSeconds = 4,
+			-- Velocidade da bola em linha reta (studs por segundo). Andar normal = 16.
+			-- A direção é para onde o jogador anda ao usar; parado, para onde ele olha.
+			Speed = 32,
+			-- Tamanho da bola (diâmetro, em studs) e quanto o personagem sobe para ficar em cima dela.
+			-- Com RideHeight um pouco menor que o diâmetro, os pés afundam um pouco na bola.
+			BallDiameter = 4,
+			RideHeight = 3,
+			-- Visual provisório: esfera transparente com folhas (partículas) girando.
+			BallColor = Color3.fromRGB(200, 240, 220),
+			BallTransparency = 0.6,
+			ParticleColor = Color3.fromRGB(110, 190, 90),
+			ParticleRate = 25, -- partículas por segundo
+			-- De quanto em quanto tempo o servidor confere se a bola deve sumir antes da hora
+			-- (jogador derrubado ou morto) (segundos).
+			CheckSeconds = 0.1,
 		},
 		Updraft = {
 			Name = "Corrente Ascendente", -- nome provisório
@@ -199,6 +217,31 @@ local Config = {
 			Category = "Mobility",
 			CooldownSeconds = 15,
 			Implemented = false,
+			-- Quanto tempo a coluna fica ativa (segundos).
+			DurationSeconds = 4,
+			-- Distância da coluna até quem usou, para a frente (studs).
+			ForwardDistance = 8,
+			-- Raio da coluna (studs). Quem tiver o centro do corpo dentro desse raio é lançado.
+			Radius = 4,
+			-- Altura da parte de baixo da coluna que lança (studs, a partir do chão).
+			-- Quem cai de volta nessa parte é lançado de novo.
+			TriggerHeight = 8,
+			-- Velocidade para cima de quem é lançado (studs por segundo).
+			-- Altura aproximada = VerticalSpeed² / 392. Com 120, cerca de 37 studs (Super Pulo: cerca de 20).
+			-- O lançamento é só para cima: no ar, o jogador controla o movimento e cai na mesma área.
+			VerticalSpeed = 120,
+			-- Tempo mínimo entre dois lançamentos do mesmo jogador pela mesma coluna (segundos).
+			RelaunchSeconds = 1,
+			-- Até quantos studs para baixo o servidor procura o chão para apoiar a coluna.
+			GroundSearchDistance = 20,
+			-- Visual provisório: coluna transparente com partículas subindo.
+			VisualHeight = 40, -- só o desenho; a parte que lança é a TriggerHeight
+			ColumnColor = Color3.fromRGB(220, 245, 255),
+			ColumnTransparency = 0.75,
+			ParticleColor = Color3.fromRGB(255, 255, 255),
+			ParticleRate = 40, -- partículas por segundo
+			-- De quanto em quanto tempo o servidor confere quem está dentro da coluna (segundos).
+			CheckSeconds = 0.1,
 		},
 	},
 

@@ -34,6 +34,7 @@ local requestAbilityEvent = remotes:WaitForChild("RequestAbility") :: RemoteEven
 local handlers: { [string]: Types.AbilityHandler } = {
 	SuperJump = require(script.Parent.Abilities.SuperJump),
 	DoubleJump = require(script.Parent.Abilities.DoubleJump),
+	WindBall = require(script.Parent.Abilities.WindBall),
 }
 
 local AbilityService = {}

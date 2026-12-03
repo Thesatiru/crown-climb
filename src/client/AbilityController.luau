@@ -32,6 +32,7 @@ local abilityActivatedEvent = remotes:WaitForChild("AbilityActivated") :: Remote
 local effects: { [string]: Types.AbilityEffect } = {
 	SuperJump = require(script.Parent.Abilities.SuperJump),
 	DoubleJump = require(script.Parent.Abilities.DoubleJump),
+	WindBall = require(script.Parent.Abilities.WindBall),
 }
 
 -- Textos do painel provisório.
