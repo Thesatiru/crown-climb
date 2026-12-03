@@ -57,7 +57,7 @@ end
 
 local function onRequestPush(attacker: Player)
 	-- 1. Tempo de espera. A folga existe porque, com atraso de conexão, dois pedidos
-	--    enviados com 1,5 s de diferença podem chegar um pouco mais próximos.
+	--    enviados com 5 s de diferença podem chegar um pouco mais próximos.
 	local clock = os.clock()
 	local last = lastPush[attacker]
 	if last and clock - last < Config.Push.CooldownSeconds - Config.Push.CooldownToleranceSeconds then

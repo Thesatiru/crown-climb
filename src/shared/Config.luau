@@ -58,9 +58,11 @@ local Config = {
 
 	Push = {
 		-- Tempo de espera entre dois empurrões do mesmo jogador (segundos).
-		CooldownSeconds = 1.5,
+		-- 5 s (decisão de 02/12/2026): com recarga curta, dois jogadores conseguiam prender
+		-- um terceiro no chão só alternando empurrões.
+		CooldownSeconds = 5,
 		-- Folga no tempo de espera conferido pelo servidor (segundos). Com atraso de conexão,
-		-- dois pedidos enviados com 1,5 s de diferença podem chegar um pouco mais próximos.
+		-- dois pedidos enviados com 5 s de diferença podem chegar um pouco mais próximos.
 		CooldownToleranceSeconds = 0.2,
 		-- Alcance do empurrão (studs), do centro de um personagem ao do outro.
 		Range = 8,
