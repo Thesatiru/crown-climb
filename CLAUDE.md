@@ -23,6 +23,8 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 - VS Code com as extensões Rojo e Luau Language Server.
 - Git com GitHub Desktop ou linha de comando.
 - Validar o projeto sem o Studio: `rojo build -o build.rbxl` (o `.rbxl` não vai para o Git).
+- Checar os tipos sem o Studio (usa o servidor da extensão Luau do VS Code):
+  `rojo sourcemap -o sourcemap.json && ~/.vscode/extensions/johnnymorganz.luau-lsp-*/bin/server analyze --platform=roblox --sourcemap=sourcemap.json --definitions=$HOME/.config/Code/User/globalStorage/johnnymorganz.luau-lsp/globalTypes.PluginSecurity.d.luau src`
 
 ## Regras de código (obrigatórias)
 
@@ -49,14 +51,20 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 | `src/server/RagdollService.luau` | módulo do servidor | Boneco mole no servidor: solta as juntas, valida o pedido de levantar, levanta sozinho após o tempo máximo |
 | `src/shared/Ragdoll.luau` | ReplicatedStorage.Shared | Troca as juntas (Motor6D ou AnimationConstraint) por BallSocketConstraint e volta; usado pelos dois lados |
 | `src/server/RoundService.luau` | módulo do servidor | Ciclo: Waiting → Intermission → Playing → Results |
+| `src/shared/AbilityCatalog.luau` | ReplicatedStorage.Shared | Consulta reis, habilidades e passivas da Config; confere a Config ao iniciar (avisos no Output) |
+| `src/server/AbilityService.luau` | módulo do servidor | Habilidades: publica a build de cada jogador, valida o pedido e chama o módulo da habilidade |
+| `src/server/Abilities/` | módulos do servidor | Um módulo por habilidade feita (`activate`): decide o efeito e a força |
+| `src/client/AbilityController.luau` | módulo do cliente | Habilidades: teclas, pedido ao servidor, efeito quando aprovado e painel provisório de recargas |
+| `src/client/Abilities/` | módulos do cliente | Um módulo por habilidade feita (`apply` no próprio personagem; `init` opcional, ex.: Pulo Duplo escuta o pulo) |
+| `docs/roteiros-de-teste/` | (não vai para o Studio) | Roteiros para testar no Studio o que foi feito sem ele |
 | `src/client/init.client.luau` | StarterPlayerScripts.Client | Interface provisória criada por código |
 | `src/client/PushController.luau` | módulo do cliente | Empurrão: controles (mouse, botão na tela, R2) e efeito de ser empurrado |
 
-`default.project.json` também cria `ReplicatedStorage.MatchInfo` (Folder) e `ReplicatedStorage.Remotes` (`RequestJoin`, `MatchResults`, `RequestPush`, `ApplyKnockback`, `RecoverFromRagdoll`). RemoteEvents novos entram ali.
+`default.project.json` também cria `ReplicatedStorage.MatchInfo` (Folder) e `ReplicatedStorage.Remotes` (`RequestJoin`, `MatchResults`, `RequestPush`, `ApplyKnockback`, `RecoverFromRagdoll`, `RequestAbility`, `AbilityActivated`). RemoteEvents novos entram ali.
 
 **Como o servidor conversa com o cliente:**
 - Atributos em `MatchInfo`: `State`, `EndsAt`, `MinPlayers`, `KingUserId` (0 = sem rei), `OpeningEndsAt`, `Contested`.
-- Atributos no `Player`: `InMatch`, `Points`, `CrownProgress`.
+- Atributos no `Player`: `InMatch`, `Points`, `CrownProgress`; habilidades: `Ability1`..`Ability3` e `Passive` (build atual, só na partida) e `Cooldown_<Id>` (horário do servidor em que fica pronta).
 - Tempo: sempre `Workspace:GetServerTimeNow()`, igual no servidor e no cliente.
 
 **Mapa:** se não existir `Workspace.Map`, o `MapService` cria um blocão de teste (pirâmide de degraus com 4 faces, lobby cercado). Um mapa feito no Studio precisa de `Map/LobbySpawn` (SpawnLocation), `Map/TopZone` (Part) e `Map/BaseSpawns` (Folder com Parts). A Montanha Verde (abaixo) vai seguir essa mesma estrutura.
@@ -69,7 +77,7 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 - **Coroação**: o rei vai para o topo e todos os outros voltam para a base.
 - **Rei que morre perde a coroa** (Reset, queda do mapa, qualquer morte): ele renasce na base como príncipe e a coroa vai para quem tem mais pontos. Só o herdeiro vai ao topo, e as barras zeram. Cair tem que custar caro, porque a montanha vai crescer (`Config.Crown.KingLosesCrownOnDeath`).
 - **Empurrão básico** (todos contra todos, inclusive o rei): clique esquerdo no PC, botão "Empurrar" na tela do celular, R2 no controle. Atinge **todos** dentro de um cone na frente do jogador; o alvo vira boneco mole (ragdoll, sem desmontar), voa para trás e para cima girando e fica caído pelo menos o tempo do atordoamento; depois disso levanta quando o jogador andar ou pular (ou sozinho após `MaxRagdollSeconds`). O servidor solta as juntas (todos veem); o cliente do alvo também solta, aplica o voo e o estado `Physics`, e ao levantar avisa o servidor (`RecoverFromRagdoll`, validado pelo tempo mínimo). **O servidor decide, o cliente do alvo aplica:** o servidor valida (partida, vivo, tempo de espera, alcance com folga para o atraso) e avisa o cliente de cada alvo, que aplica o impulso no próprio personagem (por causa do network ownership). Valores em `Config.Push`.
-- **Recarga do empurrão: 5 s** (decidido em 02/12/2026, para dois jogadores não prenderem um terceiro só com empurrões). Se `Config.Push.CooldownSeconds` ainda estiver em 1.5, mude para 5.
+- **Recarga do empurrão: 5 s** (decidido em 02/12/2026, para dois jogadores não prenderem um terceiro só com empurrões). Já está em `Config.Push.CooldownSeconds`.
 - **Estrutura de cada rei:** 6 habilidades em duas categorias (3 de **ataque e controle** e 3 de **mobilidade**) e algumas **passivas**.
   - **Rei:** escolhe 3 habilidades, misturando as categorias como quiser, e 1 passiva. Poder proporcional ao número de jogadores; ganha pontos por tempo de reinado.
   - **Príncipe:** 1 habilidade e 1 passiva. Ficar 20 s no topo toma a coroa (+ bônus). A barra desce devagar fora do topo e trava com 2 ou mais príncipes no topo.
@@ -115,13 +123,20 @@ As habilidades que aparecem no protótipo do inventário eram só exemplo; valem
 
 - **Fase 0 pronta e testada no Studio:** lobby, contagem, partida, pontos no topo, ranking, entrada no meio da partida, volta à base ao morrer.
 - **Fase 1 (fatia vertical):** coroa feita e testada com 1, 2 e 3 jogadores (abertura, coroação, barra de 20 s com decaimento e trava, pontos e bônus do rei, rei que morre perde a coroa). Empurrão com boneco mole feito e testado no Studio; falta sentir o atraso num servidor de verdade. Ponto fraco conhecido: um trapaceiro pode ignorar o aviso de empurrão no próprio cliente.
-- **Design do Rei do Ar fechado.** O sistema de habilidades ainda não começou.
+- **Design do Rei do Ar fechado.**
+- **Sistema de habilidades (base) feito em 02/12/2026, ainda NÃO testado no Studio** (feito no notebook, validado só com `rojo build` e checagem de tipos). Roteiro de teste: `docs/roteiros-de-teste/2026-12-02-habilidades-base.md`.
+  - Definições em `Config.Kings`, `Config.Abilities`, `Config.Passives` (categoria, recarga, `Implemented` e valores); regras, build padrão e teclas em `Config.AbilitySystem`.
+  - Todos usam a build padrão: rei = Super Pulo, Corrente de Ar, Corrente Ascendente + Pulo Duplo; príncipe = Super Pulo + Pulo Duplo. As habilidades com `Implemented = false` aparecem no painel como "ainda não feita".
+  - Teclas provisórias: Q/E/F no PC, X/Y/R1 no controle, botões na tela no celular.
+  - O servidor confere: limite de frequência, partida rolando, jogador na partida, habilidade na build atual, habilidade feita, recarga, vivo e não caído (ragdoll).
+  - Mesmo padrão do empurrão: o servidor decide e o cliente aplica no próprio personagem. Isso dá um atraso de ida e volta (o ping) entre apertar e pular; sentir num servidor de verdade se incomoda.
+  - Feitas: **Super Pulo** e **Pulo Duplo**. Habilidade nova = módulo em `src/server/Abilities/` + módulo em `src/client/Abilities/` + uma linha em cada lista (`handlers` e `effects`) + `Implemented = true`.
 - **Decisão provisória:** se o rei sair do jogo, a coroa vai para quem tem mais pontos (`Config.Crown.GiveCrownToTopScorerWhenKingLeaves`).
 
 ## Próximos passos (trilho principal da Fase 1, nesta ordem)
 
-1. Recarga do empurrão para 5 s.
-2. **Base do sistema de habilidades:** reis, habilidades e passivas em tabelas de configuração; build de rei (3 + 1 passiva) e de príncipe (1 + 1 passiva), com build padrão por enquanto; pedido de uso validado no servidor; teclas para PC, celular e controle. Testar a estrutura com o **Super Pulo** e o **Pulo Duplo**.
+1. ~~Recarga do empurrão para 5 s.~~ Feito.
+2. ~~Base do sistema de habilidades com o Super Pulo e o Pulo Duplo.~~ Feito; **falta testar no Studio** (`docs/roteiros-de-teste/2026-12-02-habilidades-base.md`).
 3. Resto da mobilidade: Bola de Vento e Corrente Ascendente.
 4. Ataque e controle: Corrente de Ar, Pressão de Vento e, por último, o Tornado.
 5. Passivas restantes: Pés Leves e Pulo de Pressão.
