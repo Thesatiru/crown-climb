@@ -5,6 +5,7 @@
 --   - botão "Entrar na partida" para quem chegou com a partida rolando
 --   - quem é o rei, a abertura e a barra para tomar a coroa
 --   - ranking no fim da partida
+-- e liga o empurrão (PushController) e as habilidades (AbilityController).
 -- A interface de verdade será feita depois. Esta serve para testar o ciclo.
 
 local Players = game:GetService("Players")
@@ -265,3 +266,7 @@ RunService.Heartbeat:Connect(updateHud)
 -- Empurrão básico: controles e efeito de ser empurrado (ver PushController).
 local PushController = require(script.PushController)
 PushController.init()
+
+-- Habilidades: teclas, pedidos ao servidor, efeitos e painel provisório (ver AbilityController).
+local AbilityController = require(script.AbilityController)
+AbilityController.init()

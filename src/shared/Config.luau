@@ -94,6 +94,124 @@ local Config = {
 		GamepadKey = Enum.KeyCode.ButtonR2, -- controle: gatilho direito
 	},
 
+	-- ===================== HABILIDADES =====================
+	-- Regras gerais do sistema de habilidades, builds e teclas.
+	AbilitySystem = {
+		-- Quantas habilidades cada papel usa (regra do documento de design).
+		KingAbilityCount = 3, -- rei: 3 habilidades, misturando as categorias como quiser
+		PrinceAbilityCount = 1, -- príncipe: 1 habilidade
+		-- Build padrão: por enquanto TODO MUNDO usa esta. A escolha de build pelo jogador vem depois.
+		-- Os nomes são as chaves das tabelas Kings, Abilities e Passives logo abaixo.
+		-- Habilidades com Implemented = false aparecem no painel, mas ainda não funcionam.
+		DefaultBuild = {
+			King = "Air",
+			KingAbilities = { "SuperJump", "AirCurrent", "Updraft" },
+			KingPassive = "DoubleJump",
+			PrinceAbilities = { "SuperJump" },
+			PrincePassive = "DoubleJump",
+		},
+		-- Teclas provisórias de cada espaço de habilidade, na ordem da build.
+		-- No celular, cada habilidade ganha um botão na tela sozinha.
+		Slots = {
+			{ Key = Enum.KeyCode.Q, GamepadKey = Enum.KeyCode.ButtonX },
+			{ Key = Enum.KeyCode.E, GamepadKey = Enum.KeyCode.ButtonY },
+			{ Key = Enum.KeyCode.F, GamepadKey = Enum.KeyCode.ButtonR1 },
+		},
+		-- Folga na recarga conferida pelo servidor (segundos), por causa do atraso de conexão.
+		CooldownToleranceSeconds = 0.2,
+		-- Intervalo mínimo entre dois pedidos de habilidade do mesmo jogador (segundos).
+		-- Protege o servidor de um exploit mandando pedidos sem parar.
+		RequestMinIntervalSeconds = 0.1,
+		-- Depois de pedir uma habilidade, o cliente espera este tempo antes de pedir a mesma
+		-- de novo (segundos). Evita mandar vários pedidos enquanto a resposta do servidor não chega.
+		ClientPendingSeconds = 0.5,
+	},
+
+	-- Reis: nome e quais habilidades e passivas pertencem a cada um.
+	-- Cada rei tem 6 habilidades (3 de ataque e controle e 3 de mobilidade) e algumas passivas.
+	Kings = {
+		Air = {
+			Name = "Rei do Ar",
+			Abilities = { "AirCurrent", "WindPressure", "Tornado", "SuperJump", "WindBall", "Updraft" },
+			Passives = { "DoubleJump", "LightFeet", "PressureJump" },
+		},
+	},
+
+	-- Habilidades. Cada uma tem:
+	--   Name: nome que aparece na tela
+	--   King: a qual rei pertence (chave da tabela Kings)
+	--   Category: "AttackControl" (ataque e controle) ou "Mobility" (mobilidade)
+	--   CooldownSeconds: recarga (segundos)
+	--   Implemented: true quando o código da habilidade já existe
+	-- e os valores próprios de cada uma. Recargas do documento de design (provisórias).
+	Abilities = {
+		AirCurrent = {
+			Name = "Corrente de Ar",
+			King = "Air",
+			Category = "AttackControl",
+			CooldownSeconds = 10,
+			Implemented = false,
+		},
+		WindPressure = {
+			Name = "Pressão de Vento", -- nome provisório
+			King = "Air",
+			Category = "AttackControl",
+			CooldownSeconds = 13,
+			Implemented = false,
+		},
+		Tornado = {
+			Name = "Tornado",
+			King = "Air",
+			Category = "AttackControl",
+			CooldownSeconds = 20,
+			Implemented = false,
+		},
+		SuperJump = {
+			Name = "Super Pulo",
+			King = "Air",
+			Category = "Mobility",
+			CooldownSeconds = 5,
+			Implemented = false,
+		},
+		WindBall = {
+			Name = "Bola de Vento",
+			King = "Air",
+			Category = "Mobility",
+			CooldownSeconds = 15,
+			Implemented = false,
+		},
+		Updraft = {
+			Name = "Corrente Ascendente", -- nome provisório
+			King = "Air",
+			Category = "Mobility",
+			CooldownSeconds = 15,
+			Implemented = false,
+		},
+	},
+
+	-- Passivas. Mesmos campos das habilidades, menos a categoria.
+	-- Passivas não têm tecla: disparam sozinhas (ex.: o Pulo Duplo dispara ao pular no ar).
+	Passives = {
+		DoubleJump = {
+			Name = "Pulo Duplo",
+			King = "Air",
+			CooldownSeconds = 7,
+			Implemented = false,
+		},
+		LightFeet = {
+			Name = "Pés Leves",
+			King = "Air",
+			CooldownSeconds = 6, -- contada a partir do fim do efeito
+			Implemented = false,
+		},
+		PressureJump = {
+			Name = "Pulo de Pressão", -- nome provisório
+			King = "Air",
+			CooldownSeconds = 15,
+			Implemented = false,
+		},
+	},
+
 	Score = {
 		-- Pontos ganhos por segundo em cima do topo (só durante a abertura).
 		PointsPerSecondOnTop = 1,

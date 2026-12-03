@@ -111,6 +111,11 @@ function RagdollService.ragdoll(character: Model, minSeconds: number)
 	end)
 end
 
+-- Diz se o personagem está mole agora. Quem está caído não usa habilidades (AbilityService).
+function RagdollService.isRagdolled(character: Model): boolean
+	return states[character] ~= nil
+end
+
 -- O cliente avisou que o jogador mexeu o personagem e levantou.
 -- Nunca confiar no cliente: só aceita se o tempo mínimo caído já passou.
 local function onRecoverRequest(player: Player)

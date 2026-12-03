@@ -16,4 +16,65 @@ export type RankingEntry = {
 	points: number,
 }
 
+-- ===================== HABILIDADES =====================
+
+-- As duas categorias de habilidade de cada rei.
+export type AbilityCategory =
+	"AttackControl" -- ataque e controle
+	| "Mobility" -- mobilidade
+
+-- O que toda habilidade e toda passiva têm na Config (os valores próprios de cada uma ficam fora daqui).
+export type SkillInfo = {
+	Name: string,
+	King: string,
+	CooldownSeconds: number,
+	Implemented: boolean,
+}
+
+-- Uma habilidade da Config.Abilities: tudo de SkillInfo mais a categoria.
+export type AbilityDefinition = SkillInfo & {
+	Category: AbilityCategory,
+}
+
+-- Um rei da Config.Kings.
+export type KingDefinition = {
+	Name: string,
+	Abilities: { string },
+	Passives: { string },
+}
+
+-- A build que o jogador está usando agora (de rei ou de príncipe).
+export type Build = {
+	abilities: { string }, -- na ordem dos espaços (tecla 1, tecla 2...)
+	passive: string,
+}
+
+-- Servidor: o que o código de uma habilidade recebe quando o pedido já foi aprovado.
+export type AbilityContext = {
+	player: Player,
+	character: Model,
+	humanoid: Humanoid,
+	root: BasePart,
+	-- Direção em que o jogador estava mandando andar, sem altura e com tamanho de 0 a 1.
+	-- Vector3.zero = parado.
+	moveDirection: Vector3,
+}
+
+-- Servidor: cada habilidade feita tem um módulo em src/server/Abilities com esta função.
+-- Devolve true se a habilidade foi usada (aí a recarga começa).
+export type AbilityHandler = {
+	activate: (context: AbilityContext) -> boolean,
+}
+
+-- Cliente: o servidor manda estes dados quando aprova uma habilidade deste jogador.
+export type AbilityPayload = { [string]: any }
+
+-- Cliente: cada habilidade feita tem um módulo em src/client/Abilities.
+--   apply: faz o efeito no próprio personagem quando o servidor aprova.
+--   init (opcional): liga o que a habilidade precisa no cliente (ex.: o Pulo Duplo escuta o botão de pular).
+export type AbilityEffect = {
+	apply: (character: Model, humanoid: Humanoid, root: BasePart, payload: AbilityPayload) -> (),
+	init: ((requestUse: (abilityId: string) -> ()) -> ())?,
+}
+
 return {}

@@ -25,6 +25,12 @@
         },
         "RecoverFromRagdoll": {
           "$className": "RemoteEvent"
+        },
+        "RequestAbility": {
+          "$className": "RemoteEvent"
+        },
+        "AbilityActivated": {
+          "$className": "RemoteEvent"
         }
       }
     },
