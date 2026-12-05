@@ -27,6 +27,14 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
   `rojo sourcemap -o sourcemap.json && ~/.vscode/extensions/johnnymorganz.luau-lsp-*/bin/server analyze --platform=roblox --sourcemap=sourcemap.json --definitions=$HOME/.config/Code/User/globalStorage/johnnymorganz.luau-lsp/globalTypes.PluginSecurity.d.luau src`
   No PC com Windows (Git Bash), o servidor é `~/.vscode/extensions/johnnymorganz.luau-lsp-*-win32-x64/bin/server.exe` e as definições ficam em `$APPDATA/Code/User/globalStorage/johnnymorganz.luau-lsp/globalTypes.PluginSecurity.d.luau`.
 
+### Roblox Studio pelo MCP (PC com Windows, desde 05/12/2026)
+
+O Claude está conectado ao Studio pelo MCP (`.mcp.json`). Regras:
+- **Scripts continuam só em `src/`, pelo Rojo.** Nunca criar nem editar scripts pelo MCP (o Rojo sobrescreveria, e o código sairia do Git).
+- Usar o MCP para **inspecionar** o place (hierarquia, `Workspace.Map`, objetos) e conferir se bate com o código.
+- **Antes de criar ou apagar objetos no place pelo MCP, dizer o que vai fazer e esperar o Rafael confirmar.**
+- Primeira inspeção (05/12/2026, modo Edit): o Workspace tem só `Terrain`, `Camera`, `Baseplate` e uma `SpawnLocation` padrão em (0, 0.5, 0). **Não existe `Workspace.Map`**, então `Map/LobbySpawn`, `Map/TopZone` e `Map/BaseSpawns` não existem no place: o `MapService` cria o blocão de teste ao dar Play. A `SpawnLocation` padrão fica no mesmo lugar do centro do blocão; o código manda todo mundo para o `LobbySpawn`, mas ela pode ser apagada (perguntar antes).
+
 ## Regras de código (obrigatórias)
 
 - `--!strict` no topo de todo arquivo e sem erros de tipo.
@@ -34,7 +42,7 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 - Todo `RemoteEvent` é validado no servidor (estado da partida, quem pediu, limite de frequência). Exemplo: `onRequestJoin` em `RoundService`.
 - Nada de números soltos: valores ajustáveis vão para `src/shared/Config.luau`, com comentário em português explicando.
 - APIs modernas (`task.wait`, `task.spawn`, `task.delay`, `Random.new()`).
-- Nomes de código em inglês; comentários e textos de interface em português.
+- Nomes de código em inglês; **comentários em português**; **textos da interface em inglês** (nomes de habilidades, botões, HUD). Nomes das habilidades na tela: Air Current, Wind Pressure, Tornado, Super Jump, Wind Ball, Updraft, Double Jump, Light Feet, Pressure Jump. Ainda em português, para traduzir: HUD provisório (`init.client.luau`), botão "Empurrar" (`PushController`) e marca "REI" (`Config.Crown.KingMarkerText`).
 - Código só nos arquivos de `src/`. Nunca orientar a editar scripts dentro do Studio (o Rojo sobrescreve).
 - Comentários explicam o "porquê" de cada parte, pensando em quem está aprendendo a ler Luau.
 
@@ -74,6 +82,7 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 ## Regras do jogo (resumo)
 
 - Partidas de ~10 minutos com lobby; quem chega no meio espera no lobby e pode entrar pelo botão.
+- **Sem HP e sem dano.** Ninguém perde vida por habilidade ou empurrão: o jogo é de derrubar (empurrão, boneco mole, controle). Habilidades nunca causam dano.
 - Quem não é rei é **príncipe** (o Príncipe do Gelo sobe para virar Rei do Gelo).
 - **Abertura** (1º minuto): sem rei; quem fizer mais pontos no topo vira o primeiro rei.
 - **Coroação**: o rei vai para o topo e todos os outros voltam para a base.
@@ -83,8 +92,10 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 - **Estrutura de cada rei:** 6 habilidades em duas categorias (3 de **ataque e controle** e 3 de **mobilidade**) e algumas **passivas**.
   - **Rei:** escolhe 3 habilidades, misturando as categorias como quiser, e 1 passiva. Poder proporcional ao número de jogadores; ganha pontos por tempo de reinado.
   - **Príncipe:** 1 habilidade e 1 passiva. Ficar 20 s no topo toma a coroa (+ bônus). A barra desce devagar fora do topo e trava com 2 ou mais príncipes no topo.
-- **Roubo de habilidade**: quem toma a coroa usa uma habilidade do rei anterior durante o próprio reinado.
-- **Reis do lançamento**: Fogo (dano e área), Gelo (controle, paredes, chão escorregadio), Ar (mobilidade e empurrão) grátis; Sombras (2 ou 3 invocações curtas) e Arthur (espada, escudo, investida, grito) por moedas.
+- **Teclas das habilidades:** rei usa **Q, E e R** para as 3 habilidades da build e **F** para a habilidade roubada; príncipe usa **Q**. Controle: X, Y, R1 (e L1 para a roubada). Celular: um botão na tela por habilidade. Em `Config.AbilitySystem.Slots` e `StolenSlot`.
+- **Roubo de habilidade**: quem toma a coroa usa uma habilidade do rei anterior durante o próprio reinado (tecla F, já reservada; o roubo ainda não existe).
+- **Reis do lançamento**: Fogo (área), Gelo (controle, paredes, chão escorregadio), Ar (mobilidade e empurrão), Sombras (2 ou 3 invocações curtas) e Arthur (espada, escudo, investida, grito).
+- **Escolha de rei:** na primeira vez, o jogador escolhe **1 rei inicial** entre Fogo, Gelo e Ar. Os outros reis e as habilidades extras são comprados com moedas.
 - **Monetização justa**: tudo desbloqueável jogando; Robux só adianta, nunca dá poder.
 - Cuidado com direitos autorais: nada de elementos marcantes de obras existentes (ex.: sombras de Solo Leveling, a bola de ar do Aang).
 
@@ -92,17 +103,17 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 
 Detalhes e motivos de cada regra: seção "Rei do Ar: habilidades (rascunho)" do documento de design. Valores provisórios, para ajustar nos testes.
 
-| Nome | Tipo | Recarga | Resumo |
+| Nome na tela (nome em português) | Tipo | Recarga | Resumo |
 |---|---|---|---|
-| Corrente de Ar | Ataque e controle | 10 s | Faixa de vento por ~5 s na direção em que o usuário olha. Empurra quem está dentro; contra o vento, fica lento. Sem ragdoll. No topo, só deixa lento. |
-| Pressão de Vento | Ataque e controle | 13 s | Vento de cima para baixo numa área circular: ragdoll no chão por ~3 s. Quem usa fica parado e sem outras habilidades enquanto conjura. Quem está preso na zona da coroa não enche a barra. |
+| Air Current (Corrente de Ar) | Ataque e controle | 10 s | Faixa de vento por ~5 s na direção em que o usuário olha. Empurra quem está dentro; contra o vento, fica lento. Sem ragdoll. No topo, só deixa lento. |
+| Wind Pressure (Pressão de Vento) | Ataque e controle | 13 s | Vento de cima para baixo numa área circular: ragdoll no chão por ~3 s. Quem usa fica parado e sem outras habilidades enquanto conjura. Quem está preso na zona da coroa não enche a barra. |
 | Tornado | Ataque e controle | 20 s | Conjuração interrompível (se atingido, perde e espera os 20 s). Nasce pequeno, cresce e some, andando devagar em linha reta. Prende no máximo 1,5 a 2 s e solta perto. |
-| Super Pulo | Mobilidade | 5 s | Pulo giratório alto para a direção escolhida. |
-| Bola de Vento | Mobilidade | 15 s | Bem mais rápida que andar (~2,5x), com arrancada no início. Faz curva com o movimento/câmera, com limite de giro (como uma bola rolando, sem andar de lado de repente). Dura 3 a 4 s; pular ou apertar a tecla de novo cancela antes. Não leva ninguém. Serve para subir rotas fáceis e se reposicionar no topo. (Regra revista em 05/12/2026 depois do teste: a versão em linha reta mudava pouco a velocidade e não dava para controlar.) |
-| Corrente Ascendente | Mobilidade | 15 s | Coluna de vento para cima por 4 s, mais alta que o Super Pulo; **qualquer jogador** pode usar. Pode ser criada na zona da coroa (quem sobe controla a queda e volta). |
-| Pulo Duplo | Passiva | 7 s | Pulo extra no ar; o ícone da passiva no HUD mostra a recarga. |
-| Pés Leves | Passiva | 6 s após o efeito | Ao derrubar alguém (habilidade ou empurrão), +50% de velocidade por 3 s. |
-| Pulo de Pressão | Passiva | 15 s | O pulo vai mais alto e derruba quem está perto (ragdoll de ~1 s). Por enquanto dispara em qualquer pulo. |
+| Super Jump (Super Pulo) | Mobilidade | 5 s | Pulo giratório alto para a direção escolhida. |
+| Wind Ball (Bola de Vento) | Mobilidade | 15 s | Bem mais rápida que andar (~2,5x), com arrancada no início. Faz curva com o movimento/câmera, com limite de giro (como uma bola rolando, sem andar de lado de repente). Dura 3 a 4 s; pular ou apertar a tecla de novo cancela antes. Não leva ninguém. Serve para subir rotas fáceis e se reposicionar no topo. (Regra revista em 05/12/2026 depois do teste: a versão em linha reta mudava pouco a velocidade e não dava para controlar.) |
+| Updraft (Corrente Ascendente) | Mobilidade | 15 s | Coluna de vento para cima por 4 s, mais alta que o Super Pulo; **qualquer jogador** pode usar. Pode ser criada na zona da coroa (quem sobe controla a queda e volta). |
+| Double Jump (Pulo Duplo) | Passiva | 7 s | Pulo extra no ar; o ícone da passiva no HUD mostra a recarga. |
+| Light Feet (Pés Leves) | Passiva | 6 s após o efeito | Ao derrubar alguém (habilidade ou empurrão), +50% de velocidade por 3 s. |
+| Pressure Jump (Pulo de Pressão) | Passiva | 15 s | O pulo vai mais alto e derruba quem está perto (ragdoll de ~1 s). Por enquanto dispara em qualquer pulo. |
 
 As habilidades que aparecem no protótipo do inventário eram só exemplo; valem as desta tabela.
 
@@ -129,7 +140,7 @@ As habilidades que aparecem no protótipo do inventário eram só exemplo; valem
 - **Sistema de habilidades (base) feito em 02/12/2026 no notebook; primeiro teste no Studio em 05/12/2026** (resultado abaixo). Roteiro de teste: `docs/roteiros-de-teste/2026-12-02-habilidades-base.md`.
   - Definições em `Config.Kings`, `Config.Abilities`, `Config.Passives` (categoria, recarga, `Implemented` e valores); regras, build padrão e teclas em `Config.AbilitySystem`.
   - Todos usam a build padrão: rei = Super Pulo, Bola de Vento, Corrente Ascendente (as 3 de mobilidade) + Pulo Duplo; príncipe = Super Pulo + Pulo Duplo. As habilidades com `Implemented = false` aparecem no painel como "ainda não feita".
-  - Teclas provisórias: Q/E/F no PC, X/Y/R1 no controle, botões na tela no celular.
+  - Teclas: rei Q/E/R (+ F reservado para a roubada), príncipe Q; controle X/Y/R1 (+ L1); botões na tela no celular.
   - O servidor confere: limite de frequência, partida rolando, jogador na partida, habilidade na build atual, habilidade feita, recarga, vivo e não caído (ragdoll).
   - Mesmo padrão do empurrão: o servidor decide e o cliente aplica no próprio personagem. Isso dá um atraso de ida e volta (o ping) entre apertar e pular; sentir num servidor de verdade se incomoda.
   - Feitas: **Super Pulo**, **Pulo Duplo**, **Bola de Vento** e **Corrente Ascendente**. Teste no Studio (05/12/2026): Super Pulo e Corrente Ascendente aprovados; Bola de Vento refeita com a regra nova (velocidade, arrancada, curva com limite, cancelar), **falta testar**; Pulo Duplo sem resultado registrado.
