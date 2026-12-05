@@ -11,16 +11,16 @@
 -- Termina no fim do tempo, se o jogador pular ou apertar a tecla de novo (cancela e avisa o servidor),
 -- ou se ele for derrubado (boneco mole) ou morrer.
 --
--- Como a bola anda: em vez de forçar a velocidade (o controle normal do personagem brigaria com isso
--- e frearia), a bola usa o próprio controle de andar do Roblox: aumenta a velocidade de andar
--- (WalkSpeed) e, a cada quadro, manda andar na direção da bola (humanoid:Move), logo DEPOIS do
--- script de controle do jogador. Assim a nossa ordem é a que vale naquele quadro.
+-- Como a bola anda:
+--   - O controle do jogador continua funcionando normalmente. Assim o Roblox continua dizendo
+--     para onde o jogador quer ir (humanoid.MoveDirection, já em relação à câmera).
+--   - A bola empurra o personagem com uma força física própria (LinearVelocity), bem mais forte
+--     que o andar normal. Ela só mexe na horizontal: gravidade, degraus e quedas continuam valendo.
+--   - A cada quadro, a direção da bola vira um pouco na direção que o jogador quer (com limite).
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -30,11 +30,7 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local cancelAbilityEvent = remotes:WaitForChild("CancelAbility") :: RemoteEvent
 
 local ABILITY_ID = "WindBall"
-local RENDER_STEP_NAME = "WindBallRide"
--- Roda logo depois do controle do jogador (que roda na prioridade Input), para a nossa ordem valer.
-local RENDER_PRIORITY = Enum.RenderPriority.Input.Value + 1
-
-local player = Players.LocalPlayer
+local FORCE_NAME = "WindBallForce"
 
 local WindBall = {}
 
@@ -43,55 +39,13 @@ local WindBall = {}
 --   withJump: cancelou pulando (aí o personagem pula de verdade ao sair da bola)
 local stopRide: ((byPlayer: boolean, withJump: boolean) -> ())? = nil
 
--- Controles do jogador (script padrão do Roblox "PlayerModule"). Dele vem para onde o jogador
--- está mandando andar, antes da nossa ordem trocar a direção do personagem.
-local controls: any = nil
-local controlsLoaded = false
-
-local function loadControls()
-	controlsLoaded = true
-	local playerScripts = player:FindFirstChild("PlayerScripts")
-	local playerModule = playerScripts and playerScripts:FindFirstChild("PlayerModule")
-	if not playerModule or not playerModule:IsA("ModuleScript") then
-		return
-	end
-	local ok, result = pcall(function()
-		local requireAny: any = require
-		return requireAny(playerModule):GetControls()
-	end)
-	if ok then
-		controls = result
-	end
-end
-
--- Para onde o jogador está mandando andar, no mundo (sem altura). Vector3.zero = sem apertar nada.
-local function getInputDirection(): Vector3
-	if not controlsLoaded then
-		loadControls()
-	end
-	if not controls then
+-- Tira a altura de um vetor e deixa com tamanho 1. Vector3.zero se não der.
+local function flatUnit(vector: Vector3): Vector3
+	local flat = Vector3.new(vector.X, 0, vector.Z)
+	if flat.Magnitude < 0.01 then
 		return Vector3.zero
 	end
-	-- GetMoveVector vem em relação à câmera: X = para a direita, Z negativo = para a frente.
-	local ok, moveVector = pcall(function(): Vector3
-		return controls:GetMoveVector()
-	end)
-	local camera = Workspace.CurrentCamera
-	if not ok or typeof(moveVector) ~= "Vector3" or moveVector.Magnitude < 0.01 or not camera then
-		return Vector3.zero
-	end
-	local look = camera.CFrame.LookVector
-	local right = camera.CFrame.RightVector
-	local forward = Vector3.new(look.X, 0, look.Z)
-	local side = Vector3.new(right.X, 0, right.Z)
-	if forward.Magnitude < 0.01 or side.Magnitude < 0.01 then
-		return Vector3.zero
-	end
-	local world = side.Unit * moveVector.X - forward.Unit * moveVector.Z
-	if world.Magnitude < 0.01 then
-		return Vector3.zero
-	end
-	return world.Unit
+	return flat.Unit
 end
 
 -- Vira a direção atual na direção desejada, mas no máximo maxAngle (radianos) de uma vez.
@@ -103,7 +57,26 @@ local function turnTowards(current: Vector3, desired: Vector3, maxAngle: number)
 	-- Para que lado virar: o produto vetorial diz se a direção desejada está à esquerda ou à direita.
 	local sign = if current:Cross(desired).Y >= 0 then 1 else -1
 	local rotated = CFrame.fromAxisAngle(Vector3.yAxis, sign * maxAngle):VectorToWorldSpace(current)
-	return rotated.Unit
+	return flatUnit(rotated)
+end
+
+-- Cria a força que move o personagem só na horizontal (modo "plano": os eixos X e Z do mundo).
+local function createForce(root: BasePart): (LinearVelocity, Attachment)
+	local attachment = Instance.new("Attachment")
+	attachment.Name = FORCE_NAME
+	attachment.Parent = root
+
+	local force = Instance.new("LinearVelocity")
+	force.Name = FORCE_NAME
+	force.Attachment0 = attachment
+	force.RelativeTo = Enum.ActuatorRelativeTo.World
+	force.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+	force.PrimaryTangentAxis = Vector3.xAxis
+	force.SecondaryTangentAxis = Vector3.zAxis
+	force.ForceLimitMode = Enum.ForceLimitMode.Magnitude
+	force.MaxForce = Config.Abilities.WindBall.MaxForce
+	force.Parent = root
+	return force, attachment
 end
 
 function WindBall.apply(character: Model, humanoid: Humanoid, root: BasePart, payload: Types.AbilityPayload)
@@ -128,33 +101,44 @@ function WindBall.apply(character: Model, humanoid: Humanoid, root: BasePart, pa
 	if stopRide then
 		stopRide(false, false) -- segurança: nunca duas bolas ao mesmo tempo
 	end
+	local direction = flatUnit(startDirection)
+	if direction.Magnitude == 0 then
+		return
+	end
 
-	local direction: Vector3 = startDirection
 	local maxTurnPerSecond = math.rad(turnRateDegrees)
 	local launchDuration = math.max(launchSeconds, 0.01)
 
 	-- Guarda como o personagem era, para devolver igual no fim.
 	local originalHipHeight = humanoid.HipHeight
-	local originalWalkSpeed = humanoid.WalkSpeed
 	-- HipHeight é a distância do corpo até o chão. Aumentando, o personagem fica em cima da bola.
 	humanoid.HipHeight = originalHipHeight + rideHeight
 	-- Sem pulo em cima da bola: apertar pular cancela a bola (logo abaixo).
 	humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+	-- Sem isso, o personagem viraria o corpo para onde o jogador aperta (de lado, por exemplo).
+	-- Quem vira o corpo agora é a bola, para a direção em que ela anda.
+	humanoid.AutoRotate = false
 
+	local force, attachment = createForce(root)
 	local startedAt = os.clock()
 	local jumpConnection: RBXScriptConnection? = nil
+	local stepConnection: RBXScriptConnection? = nil
 
 	local function stop(byPlayer: boolean, withJump: boolean)
 		if stopRide ~= stop then
 			return -- já terminou
 		end
 		stopRide = nil
-		RunService:UnbindFromRenderStep(RENDER_STEP_NAME)
+		if stepConnection then
+			stepConnection:Disconnect()
+		end
 		if jumpConnection then
 			jumpConnection:Disconnect()
 		end
+		force:Destroy()
+		attachment:Destroy()
 		humanoid.HipHeight = originalHipHeight
-		humanoid.WalkSpeed = originalWalkSpeed
+		humanoid.AutoRotate = true
 		humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
 		if byPlayer then
 			cancelAbilityEvent:FireServer(ABILITY_ID)
@@ -172,10 +156,11 @@ function WindBall.apply(character: Model, humanoid: Humanoid, root: BasePart, pa
 		end
 	end)
 
-	RunService:BindToRenderStep(RENDER_STEP_NAME, RENDER_PRIORITY, function(deltaTime: number)
+	local function step(deltaTime: number)
 		local elapsed = os.clock() - startedAt
 		-- Para tudo se morreu ou foi empurrado (estado Physics = boneco mole) ou se o tempo acabou.
 		local interrupted = not character.Parent
+			or not root.Parent
 			or humanoid.Health <= 0
 			or humanoid:GetState() == Enum.HumanoidStateType.Physics
 		if interrupted or elapsed >= durationSeconds then
@@ -184,17 +169,21 @@ function WindBall.apply(character: Model, humanoid: Humanoid, root: BasePart, pa
 		end
 
 		-- Curva: vira na direção que o jogador manda, com limite de giro. Sem apertar nada, segue reto.
-		local desired = getInputDirection()
+		local desired = flatUnit(humanoid.MoveDirection)
 		if desired.Magnitude > 0 then
 			direction = turnTowards(direction, desired, maxTurnPerSecond * deltaTime)
 		end
 
 		-- Arrancada: começa na LaunchSpeed e vai baixando até a Speed durante LaunchSeconds.
 		local launchProgress = math.min(elapsed / launchDuration, 1)
-		humanoid.WalkSpeed = launchSpeed + (speed - launchSpeed) * launchProgress
-		-- Manda andar na direção da bola. Isto substitui, neste quadro, a ordem do controle do jogador.
-		humanoid:Move(direction, false)
-	end)
+		local currentSpeed = launchSpeed + (speed - launchSpeed) * launchProgress
+		-- PlaneVelocity: X = eixo X do mundo, Y = eixo Z do mundo (os dois eixos do plano).
+		force.PlaneVelocity = Vector2.new(direction.X * currentSpeed, direction.Z * currentSpeed)
+		-- O corpo olha para onde a bola anda.
+		root.CFrame = CFrame.lookAt(root.Position, root.Position + direction)
+	end
+	step(0) -- já aplica no primeiro quadro, sem esperar
+	stepConnection = RunService.Heartbeat:Connect(step)
 end
 
 -- O jogador apertou a tecla da Bola de Vento. Se estiver em cima da bola, cancela.

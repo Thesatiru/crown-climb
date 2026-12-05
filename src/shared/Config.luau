@@ -207,6 +207,9 @@ local Config = {
 			-- (teclas/analógico, em relação à câmera), mas no máximo isto por segundo:
 			-- 120 = meia volta em 1,5 s. Maior = curva mais fechada.
 			TurnRateDegrees = 120,
+			-- Força máxima que a bola usa para mover o personagem. Precisa ser bem maior que a força
+			-- do andar normal, senão o personagem "puxa" para onde o jogador aperta e a bola não vira certo.
+			MaxForce = 100000,
 			-- Depois de subir na bola, ignora o botão de pular por este tempo (segundos).
 			-- Evita cancelar sem querer se o jogador estava segurando o pulo ao usar.
 			JumpCancelGraceSeconds = 0.2,
