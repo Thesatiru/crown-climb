@@ -137,13 +137,13 @@ As habilidades que aparecem no protótipo do inventário eram só exemplo; valem
 - **Fase 0 pronta e testada no Studio:** lobby, contagem, partida, pontos no topo, ranking, entrada no meio da partida, volta à base ao morrer.
 - **Fase 1 (fatia vertical):** coroa feita e testada com 1, 2 e 3 jogadores (abertura, coroação, barra de 20 s com decaimento e trava, pontos e bônus do rei, rei que morre perde a coroa). Empurrão com boneco mole feito e testado no Studio; falta sentir o atraso num servidor de verdade. Ponto fraco conhecido: um trapaceiro pode ignorar o aviso de empurrão no próprio cliente.
 - **Design do Rei do Ar fechado.**
-- **Sistema de habilidades (base) feito em 02/12/2026 no notebook; primeiro teste no Studio em 05/12/2026** (resultado abaixo). Roteiro de teste: `docs/roteiros-de-teste/2026-12-02-habilidades-base.md`.
+- **Sistema de habilidades (base) feito em 02/12/2026 no notebook; testado e aprovado no Studio em 05/12/2026** (resultado abaixo). Roteiro de teste: `docs/roteiros-de-teste/2026-12-02-habilidades-base.md`.
   - Definições em `Config.Kings`, `Config.Abilities`, `Config.Passives` (categoria, recarga, `Implemented` e valores); regras, build padrão e teclas em `Config.AbilitySystem`.
   - Todos usam a build padrão: rei = Super Pulo, Bola de Vento, Corrente Ascendente (as 3 de mobilidade) + Pulo Duplo; príncipe = Super Pulo + Pulo Duplo. As habilidades com `Implemented = false` aparecem no painel como "ainda não feita".
   - Teclas: rei Q/E/R (+ F reservado para a roubada), príncipe Q; controle X/Y/R1 (+ L1); botões na tela no celular.
   - O servidor confere: limite de frequência, partida rolando, jogador na partida, habilidade na build atual, habilidade feita, recarga, vivo e não caído (ragdoll).
   - Mesmo padrão do empurrão: o servidor decide e o cliente aplica no próprio personagem. Isso dá um atraso de ida e volta (o ping) entre apertar e pular; sentir num servidor de verdade se incomoda.
-  - Feitas: **Super Pulo**, **Pulo Duplo**, **Bola de Vento** e **Corrente Ascendente**. Teste no Studio (05/12/2026): Super Pulo e Corrente Ascendente aprovados; Bola de Vento refeita com a regra nova (velocidade, arrancada, curva com limite, cancelar), **falta testar**; Pulo Duplo sem resultado registrado.
+  - Feitas: **Super Pulo**, **Pulo Duplo**, **Bola de Vento** e **Corrente Ascendente**. Testes no Studio (05/12/2026): **todas aprovadas**. A Bola de Vento foi refeita com a regra nova (velocidade, arrancada, curva pelas teclas de andar com limite, cancelar) e aprovada; teclas Q/E/R, F reservado e nomes em inglês também conferidos. Empurrão com recarga de 5 s aprovado.
   - Bola de Vento: o controle do jogador fica intacto e a direção desejada vem de `humanoid.MoveDirection` (já em relação à câmera). Quem move é uma `LinearVelocity` no modo plano (só horizontal, `Config.Abilities.WindBall.MaxForce`), criada pelo cliente no próprio personagem; o corpo é virado para a direção da bola (`AutoRotate` desligado). Tentativas que não funcionaram: forçar `AssemblyLinearVelocity` no Heartbeat (o controle do personagem freava) e ler o `PlayerModule` com `humanoid:Move` (a bola não virava no teste). Alternativa guardada (05/12/2026): se a curva pelas teclas ficar ruim no teste, no PC virar pela câmera (shift lock).
   - Habilidade que dura pode ter `cancel`: no cliente, a tecla da habilidade ativa cancela em vez de pedir de novo; o cliente avisa o servidor pelo RemoteEvent `CancelAbility` (validado: limite de frequência, texto, habilidade na build) e o servidor chama o `cancel` do módulo. A recarga não muda ao cancelar.
   - Habilidade que afeta outros jogadores (ex.: Corrente Ascendente): o servidor confere quem é atingido e manda `AbilityActivated` para o cliente de **cada** atingido, que aplica o efeito no próprio personagem. O `AbilityController` aplica qualquer efeito aprovado pelo servidor, mesmo de habilidade que não está na build do jogador.
@@ -154,8 +154,8 @@ As habilidades que aparecem no protótipo do inventário eram só exemplo; valem
 ## Próximos passos (trilho principal da Fase 1, nesta ordem)
 
 1. ~~Recarga do empurrão para 5 s.~~ Feito.
-2. ~~Base do sistema de habilidades com o Super Pulo e o Pulo Duplo.~~ Feito; **falta testar no Studio** (`docs/roteiros-de-teste/2026-12-02-habilidades-base.md`).
-3. ~~Resto da mobilidade: Bola de Vento e Corrente Ascendente.~~ Feito. Corrente Ascendente aprovada; **Bola de Vento refeita, falta testar**.
+2. ~~Base do sistema de habilidades com o Super Pulo e o Pulo Duplo.~~ Feito e aprovado no Studio.
+3. ~~Resto da mobilidade: Bola de Vento e Corrente Ascendente.~~ Feito e aprovado no Studio (Bola de Vento refeita).
 4. Ataque e controle: Corrente de Ar, Pressão de Vento e, por último, o Tornado.
 5. Passivas restantes: Pés Leves e Pulo de Pressão.
 6. Roubo de habilidade ao tomar a coroa.
