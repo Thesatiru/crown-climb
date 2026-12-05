@@ -193,11 +193,23 @@ local Config = {
 			Category = "Mobility",
 			CooldownSeconds = 15,
 			Implemented = true,
-			-- Quanto tempo o jogador fica em cima da bola (segundos).
-			DurationSeconds = 4,
-			-- Velocidade da bola em linha reta (studs por segundo). Andar normal = 16.
-			-- A direção é para onde o jogador anda ao usar; parado, para onde ele olha.
-			Speed = 32,
+			-- Quanto tempo o jogador fica em cima da bola (segundos). Pular ou apertar a tecla
+			-- de novo cancela antes (a recarga continua contando do mesmo jeito).
+			DurationSeconds = 3.5,
+			-- Velocidade da bola (studs por segundo). Andar normal = 16, então 40 = 2,5x.
+			-- A direção inicial é para onde o jogador anda ao usar; parado, para onde ele olha.
+			Speed = 40,
+			-- Arrancada: a bola começa nesta velocidade e vai baixando até a Speed (studs por segundo).
+			LaunchSpeed = 60,
+			-- Quanto tempo a arrancada leva para baixar até a Speed (segundos).
+			LaunchSeconds = 0.6,
+			-- Limite de curva (graus por segundo). A bola vira na direção que o jogador manda
+			-- (teclas/analógico, em relação à câmera), mas no máximo isto por segundo:
+			-- 120 = meia volta em 1,5 s. Maior = curva mais fechada.
+			TurnRateDegrees = 120,
+			-- Depois de subir na bola, ignora o botão de pular por este tempo (segundos).
+			-- Evita cancelar sem querer se o jogador estava segurando o pulo ao usar.
+			JumpCancelGraceSeconds = 0.2,
 			-- Tamanho da bola (diâmetro, em studs) e quanto o personagem sobe para ficar em cima dela.
 			-- Com RideHeight um pouco menor que o diâmetro, os pés afundam um pouco na bola.
 			BallDiameter = 4,

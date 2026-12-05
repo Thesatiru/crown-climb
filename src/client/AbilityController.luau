@@ -108,6 +108,11 @@ local function updateBindings()
 			local id: string = abilityId
 			ContextActionService:BindAction(actionName, function(_name, inputState, _input)
 				if inputState == Enum.UserInputState.Begin then
+					-- Habilidade que dura (ex.: Bola de Vento) e está ativa: a tecla cancela em vez de pedir de novo.
+					local effect = effects[id]
+					if effect and effect.cancel and effect.cancel() then
+						return Enum.ContextActionResult.Sink
+					end
 					requestUse(id)
 				end
 				return Enum.ContextActionResult.Sink

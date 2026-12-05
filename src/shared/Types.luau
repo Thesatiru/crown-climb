@@ -60,10 +60,12 @@ export type AbilityContext = {
 	moveDirection: Vector3,
 }
 
--- Servidor: cada habilidade feita tem um módulo em src/server/Abilities com esta função.
--- Devolve true se a habilidade foi usada (aí a recarga começa).
+-- Servidor: cada habilidade feita tem um módulo em src/server/Abilities com estas funções.
+--   activate: faz a habilidade. Devolve true se ela foi usada (aí a recarga começa).
+--   cancel (opcional): o jogador encerrou antes do fim (ex.: a Bola de Vento). Não mexe na recarga.
 export type AbilityHandler = {
 	activate: (context: AbilityContext) -> boolean,
+	cancel: ((player: Player) -> ())?,
 }
 
 -- Cliente: o servidor manda estes dados quando aprova uma habilidade deste jogador.
@@ -72,9 +74,12 @@ export type AbilityPayload = { [string]: any }
 -- Cliente: cada habilidade feita tem um módulo em src/client/Abilities.
 --   apply: faz o efeito no próprio personagem quando o servidor aprova.
 --   init (opcional): liga o que a habilidade precisa no cliente (ex.: o Pulo Duplo escuta o botão de pular).
+--   cancel (opcional): chamado quando o jogador aperta a tecla da habilidade. Se ela estiver ativa,
+--     encerra antes do fim e devolve true (aí a tecla não pede a habilidade de novo).
 export type AbilityEffect = {
 	apply: (character: Model, humanoid: Humanoid, root: BasePart, payload: AbilityPayload) -> (),
 	init: ((requestUse: (abilityId: string) -> ()) -> ())?,
+	cancel: (() -> boolean)?,
 }
 
 return {}

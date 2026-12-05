@@ -26,4 +26,4 @@ function SuperJump.activate(context: Types.AbilityContext): boolean
 	return true
 end
 
-return SuperJump
+return SuperJump :: Types.AbilityHandler

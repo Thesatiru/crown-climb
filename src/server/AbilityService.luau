@@ -28,6 +28,7 @@ local RagdollService = require(script.Parent.RagdollService)
 local matchInfo = ReplicatedStorage:WaitForChild("MatchInfo")
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local requestAbilityEvent = remotes:WaitForChild("RequestAbility") :: RemoteEvent
+local cancelAbilityEvent = remotes:WaitForChild("CancelAbility") :: RemoteEvent
 
 -- Código de cada habilidade já feita. Habilidade nova = um módulo novo na pasta Abilities
 -- e uma linha aqui (e Implemented = true na Config).
@@ -42,6 +43,8 @@ local AbilityService = {}
 
 -- Último pedido de cada jogador, para o limite de frequência.
 local lastRequest: { [Player]: number } = {}
+-- Último pedido de cancelamento (separado, para cancelar e usar outra habilidade logo em seguida não se barrarem).
+local lastCancel: { [Player]: number } = {}
 
 local function now(): number
 	return Workspace:GetServerTimeNow()
@@ -168,6 +171,29 @@ local function onRequestAbility(player: Player, skillId: unknown, moveDirection:
 	end
 end
 
+-- Pedido para encerrar antes do fim uma habilidade que dura (ex.: a Bola de Vento).
+-- Cancelar só tira poder de quem pede, mas mesmo assim o servidor confere o básico.
+local function onCancelAbility(player: Player, skillId: unknown)
+	local clock = os.clock()
+	local last = lastCancel[player]
+	if last and clock - last < Config.AbilitySystem.RequestMinIntervalSeconds then
+		return
+	end
+	lastCancel[player] = clock
+
+	if typeof(skillId) ~= "string" then
+		return
+	end
+	local id = skillId :: string
+	if not isInBuild(player, id) then
+		return
+	end
+	local handler = handlers[id]
+	if handler and handler.cancel then
+		handler.cancel(player)
+	end
+end
+
 local function watchPlayer(player: Player)
 	player:GetAttributeChangedSignal("InMatch"):Connect(function()
 		publishBuild(player)
@@ -182,6 +208,7 @@ function AbilityService.init()
 	end
 
 	requestAbilityEvent.OnServerEvent:Connect(onRequestAbility)
+	cancelAbilityEvent.OnServerEvent:Connect(onCancelAbility)
 	-- Mudou o rei: quem virou rei ganha a build de rei e quem perdeu a coroa volta à de príncipe.
 	matchInfo:GetAttributeChangedSignal("KingUserId"):Connect(publishAllBuilds)
 
@@ -191,6 +218,13 @@ function AbilityService.init()
 	end
 	Players.PlayerRemoving:Connect(function(player)
 		lastRequest[player] = nil
+		lastCancel[player] = nil
+		-- Se saiu em cima de uma bola (ou com outra habilidade que dura), encerra.
+		for _, handler in handlers do
+			if handler.cancel then
+				handler.cancel(player)
+			end
+		end
 	end)
 end
 

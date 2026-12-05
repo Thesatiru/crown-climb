@@ -25,6 +25,7 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 - Validar o projeto sem o Studio: `rojo build -o build.rbxl` (o `.rbxl` não vai para o Git).
 - Checar os tipos sem o Studio (usa o servidor da extensão Luau do VS Code):
   `rojo sourcemap -o sourcemap.json && ~/.vscode/extensions/johnnymorganz.luau-lsp-*/bin/server analyze --platform=roblox --sourcemap=sourcemap.json --definitions=$HOME/.config/Code/User/globalStorage/johnnymorganz.luau-lsp/globalTypes.PluginSecurity.d.luau src`
+  No PC com Windows (Git Bash), o servidor é `~/.vscode/extensions/johnnymorganz.luau-lsp-*-win32-x64/bin/server.exe` e as definições ficam em `$APPDATA/Code/User/globalStorage/johnnymorganz.luau-lsp/globalTypes.PluginSecurity.d.luau`.
 
 ## Regras de código (obrigatórias)
 
@@ -61,7 +62,7 @@ https://docs.google.com/document/d/1JJqEDQboKuRsvgbFfvIBwHaM_ZB8da-fjbvQYvIhNIo/
 | `src/client/init.client.luau` | StarterPlayerScripts.Client | Interface provisória criada por código |
 | `src/client/PushController.luau` | módulo do cliente | Empurrão: controles (mouse, botão na tela, R2) e efeito de ser empurrado |
 
-`default.project.json` também cria `ReplicatedStorage.MatchInfo` (Folder) e `ReplicatedStorage.Remotes` (`RequestJoin`, `MatchResults`, `RequestPush`, `ApplyKnockback`, `RecoverFromRagdoll`, `RequestAbility`, `AbilityActivated`). RemoteEvents novos entram ali.
+`default.project.json` também cria `ReplicatedStorage.MatchInfo` (Folder) e `ReplicatedStorage.Remotes` (`RequestJoin`, `MatchResults`, `RequestPush`, `ApplyKnockback`, `RecoverFromRagdoll`, `RequestAbility`, `AbilityActivated`, `CancelAbility`). RemoteEvents novos entram ali.
 
 **Como o servidor conversa com o cliente:**
 - Atributos em `MatchInfo`: `State`, `EndsAt`, `MinPlayers`, `KingUserId` (0 = sem rei), `OpeningEndsAt`, `Contested`.
@@ -97,7 +98,7 @@ Detalhes e motivos de cada regra: seção "Rei do Ar: habilidades (rascunho)" do
 | Pressão de Vento | Ataque e controle | 13 s | Vento de cima para baixo numa área circular: ragdoll no chão por ~3 s. Quem usa fica parado e sem outras habilidades enquanto conjura. Quem está preso na zona da coroa não enche a barra. |
 | Tornado | Ataque e controle | 20 s | Conjuração interrompível (se atingido, perde e espera os 20 s). Nasce pequeno, cresce e some, andando devagar em linha reta. Prende no máximo 1,5 a 2 s e solta perto. |
 | Super Pulo | Mobilidade | 5 s | Pulo giratório alto para a direção escolhida. |
-| Bola de Vento | Mobilidade | 15 s | Anda em linha reta por ~4 s, sem poder pular; não leva ninguém. Serve para subir rotas fáceis e se reposicionar no topo. |
+| Bola de Vento | Mobilidade | 15 s | Bem mais rápida que andar (~2,5x), com arrancada no início. Faz curva com o movimento/câmera, com limite de giro (como uma bola rolando, sem andar de lado de repente). Dura 3 a 4 s; pular ou apertar a tecla de novo cancela antes. Não leva ninguém. Serve para subir rotas fáceis e se reposicionar no topo. (Regra revista em 05/12/2026 depois do teste: a versão em linha reta mudava pouco a velocidade e não dava para controlar.) |
 | Corrente Ascendente | Mobilidade | 15 s | Coluna de vento para cima por 4 s, mais alta que o Super Pulo; **qualquer jogador** pode usar. Pode ser criada na zona da coroa (quem sobe controla a queda e volta). |
 | Pulo Duplo | Passiva | 7 s | Pulo extra no ar; o ícone da passiva no HUD mostra a recarga. |
 | Pés Leves | Passiva | 6 s após o efeito | Ao derrubar alguém (habilidade ou empurrão), +50% de velocidade por 3 s. |
@@ -125,13 +126,15 @@ As habilidades que aparecem no protótipo do inventário eram só exemplo; valem
 - **Fase 0 pronta e testada no Studio:** lobby, contagem, partida, pontos no topo, ranking, entrada no meio da partida, volta à base ao morrer.
 - **Fase 1 (fatia vertical):** coroa feita e testada com 1, 2 e 3 jogadores (abertura, coroação, barra de 20 s com decaimento e trava, pontos e bônus do rei, rei que morre perde a coroa). Empurrão com boneco mole feito e testado no Studio; falta sentir o atraso num servidor de verdade. Ponto fraco conhecido: um trapaceiro pode ignorar o aviso de empurrão no próprio cliente.
 - **Design do Rei do Ar fechado.**
-- **Sistema de habilidades (base) feito em 02/12/2026, ainda NÃO testado no Studio** (feito no notebook, validado só com `rojo build` e checagem de tipos). Roteiro de teste: `docs/roteiros-de-teste/2026-12-02-habilidades-base.md`.
+- **Sistema de habilidades (base) feito em 02/12/2026 no notebook; primeiro teste no Studio em 05/12/2026** (resultado abaixo). Roteiro de teste: `docs/roteiros-de-teste/2026-12-02-habilidades-base.md`.
   - Definições em `Config.Kings`, `Config.Abilities`, `Config.Passives` (categoria, recarga, `Implemented` e valores); regras, build padrão e teclas em `Config.AbilitySystem`.
   - Todos usam a build padrão: rei = Super Pulo, Bola de Vento, Corrente Ascendente (as 3 de mobilidade) + Pulo Duplo; príncipe = Super Pulo + Pulo Duplo. As habilidades com `Implemented = false` aparecem no painel como "ainda não feita".
   - Teclas provisórias: Q/E/F no PC, X/Y/R1 no controle, botões na tela no celular.
   - O servidor confere: limite de frequência, partida rolando, jogador na partida, habilidade na build atual, habilidade feita, recarga, vivo e não caído (ragdoll).
   - Mesmo padrão do empurrão: o servidor decide e o cliente aplica no próprio personagem. Isso dá um atraso de ida e volta (o ping) entre apertar e pular; sentir num servidor de verdade se incomoda.
-  - Feitas: **Super Pulo**, **Pulo Duplo**, **Bola de Vento** e **Corrente Ascendente** (todas sem teste no Studio).
+  - Feitas: **Super Pulo**, **Pulo Duplo**, **Bola de Vento** e **Corrente Ascendente**. Teste no Studio (05/12/2026): Super Pulo e Corrente Ascendente aprovados; Bola de Vento refeita com a regra nova (velocidade, arrancada, curva com limite, cancelar), **falta testar**; Pulo Duplo sem resultado registrado.
+  - Bola de Vento: anda pelo próprio controle do Roblox (`WalkSpeed` + `humanoid:Move` num `BindToRenderStep` logo depois do controle do jogador), não forçando a velocidade, que brigava com o controle e freava. A direção desejada vem do `PlayerModule` (`GetMoveVector`, em relação à câmera).
+  - Habilidade que dura pode ter `cancel`: no cliente, a tecla da habilidade ativa cancela em vez de pedir de novo; o cliente avisa o servidor pelo RemoteEvent `CancelAbility` (validado: limite de frequência, texto, habilidade na build) e o servidor chama o `cancel` do módulo. A recarga não muda ao cancelar.
   - Habilidade que afeta outros jogadores (ex.: Corrente Ascendente): o servidor confere quem é atingido e manda `AbilityActivated` para o cliente de **cada** atingido, que aplica o efeito no próprio personagem. O `AbilityController` aplica qualquer efeito aprovado pelo servidor, mesmo de habilidade que não está na build do jogador.
   - Visuais criados pelo servidor (todos veem): bola presa ao personagem com Weld, coluna ancorada no chão (raio para baixo, ignorando personagens e partes sem colisão).
   - Em aberto para os testes: o que acontece ao usar o Super Pulo em cima da Bola de Vento (hoje não há regra). Habilidade nova = módulo em `src/server/Abilities/` + módulo em `src/client/Abilities/` + uma linha em cada lista (`handlers` e `effects`) + `Implemented = true`.
@@ -141,7 +144,7 @@ As habilidades que aparecem no protótipo do inventário eram só exemplo; valem
 
 1. ~~Recarga do empurrão para 5 s.~~ Feito.
 2. ~~Base do sistema de habilidades com o Super Pulo e o Pulo Duplo.~~ Feito; **falta testar no Studio** (`docs/roteiros-de-teste/2026-12-02-habilidades-base.md`).
-3. ~~Resto da mobilidade: Bola de Vento e Corrente Ascendente.~~ Feito; **falta testar no Studio** (mesmo roteiro).
+3. ~~Resto da mobilidade: Bola de Vento e Corrente Ascendente.~~ Feito. Corrente Ascendente aprovada; **Bola de Vento refeita, falta testar**.
 4. Ataque e controle: Corrente de Ar, Pressão de Vento e, por último, o Tornado.
 5. Passivas restantes: Pés Leves e Pulo de Pressão.
 6. Roubo de habilidade ao tomar a coroa.

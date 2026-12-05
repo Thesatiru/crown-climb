@@ -23,4 +23,4 @@ function DoubleJump.activate(context: Types.AbilityContext): boolean
 	return true
 end
 
-return DoubleJump
+return DoubleJump :: Types.AbilityHandler

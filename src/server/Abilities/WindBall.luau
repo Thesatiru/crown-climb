@@ -1,12 +1,14 @@
 --!strict
--- Bola de Vento (Rei do Ar, mobilidade): o jogador sobe numa bola de vento que anda em linha reta
--- por alguns segundos. Não dá para pular em cima dela e ela não leva ninguém junto.
+-- Bola de Vento (Rei do Ar, mobilidade): o jogador sobe numa bola de vento bem mais rápida que andar,
+-- com uma arrancada no início. Dá para fazer curva (com limite de giro, como uma bola rolando),
+-- não dá para pular em cima dela e ela não leva ninguém junto.
+-- Pular ou apertar a tecla de novo cancela antes do fim.
 --
 -- Lado do servidor (o pedido já foi conferido pelo AbilityService):
---   1. Decide a direção: para onde o jogador anda; parado, para onde ele olha.
+--   1. Decide a direção inicial: para onde o jogador anda; parado, para onde ele olha.
 --   2. Cria a bola (visual) presa no personagem, para todos verem.
 --   3. Avisa o cliente do jogador para fazer o movimento (ele controla a física do próprio personagem).
---   4. Tira a bola no fim do tempo, ou antes se o jogador for derrubado ou morrer.
+--   4. Tira a bola no fim do tempo, se o jogador cancelar, ou antes se ele for derrubado ou morrer.
 -- O movimento fica em src/client/Abilities/WindBall.luau.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -20,6 +22,9 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local abilityActivatedEvent = remotes:WaitForChild("AbilityActivated") :: RemoteEvent
 
 local WindBall = {}
+
+-- A bola de cada jogador que está em cima de uma agora. Serve para o cancelamento achar a bola certa.
+local activeBalls: { [Player]: Part } = {}
 
 -- Altura do centro da peça central (HumanoidRootPart) até o chão, com o personagem de pé.
 -- No avatar R15, o HipHeight já conta as pernas; no R6 ele é 0 e as pernas têm 2 studs.
@@ -53,10 +58,20 @@ local function createBall(humanoid: Humanoid, root: BasePart): Part
 	return ball
 end
 
+-- Tira a bola do jogador (se ele estiver em cima de uma).
+local function removeBall(player: Player)
+	local ball = activeBalls[player]
+	if ball then
+		activeBalls[player] = nil
+		ball:Destroy()
+	end
+end
+
 function WindBall.activate(context: Types.AbilityContext): boolean
 	local settings = Config.Abilities.WindBall
 
-	-- Direção: para onde anda; parado, para onde olha (sem a altura).
+	-- Direção inicial: para onde anda; parado, para onde olha (sem a altura).
+	-- Depois disso, quem faz as curvas é o cliente, com o limite de giro da Config.
 	local direction = context.moveDirection
 	if direction.Magnitude < 0.01 then
 		local look = context.root.CFrame.LookVector
@@ -67,29 +82,44 @@ function WindBall.activate(context: Types.AbilityContext): boolean
 	end
 	direction = direction.Unit
 
+	local player = context.player
+	removeBall(player) -- segurança: nunca duas bolas no mesmo jogador
 	local ball = createBall(context.humanoid, context.root)
+	activeBalls[player] = ball
+
 	local payload: Types.AbilityPayload = {
 		direction = direction,
 		speed = settings.Speed,
+		launchSpeed = settings.LaunchSpeed,
+		launchSeconds = settings.LaunchSeconds,
+		turnRateDegrees = settings.TurnRateDegrees,
 		durationSeconds = settings.DurationSeconds,
 		rideHeight = settings.RideHeight,
 	}
-	abilityActivatedEvent:FireClient(context.player, "WindBall", payload)
+	abilityActivatedEvent:FireClient(player, "WindBall", payload)
 
 	-- Tira a bola no fim do tempo, ou antes se o jogador for derrubado, morrer ou sair.
+	-- Se ele cancelar, a bola já some no cancel (logo abaixo) e este laço só termina.
 	local character = context.character
 	local humanoid = context.humanoid
 	task.spawn(function()
 		local endsAt = os.clock() + settings.DurationSeconds
-		while os.clock() < endsAt do
+		while os.clock() < endsAt and activeBalls[player] == ball do
 			if not character.Parent or humanoid.Health <= 0 or RagdollService.isRagdolled(character) then
 				break
 			end
 			task.wait(settings.CheckSeconds)
 		end
-		ball:Destroy()
+		if activeBalls[player] == ball then
+			removeBall(player)
+		end
 	end)
 	return true
 end
 
-return WindBall
+-- O jogador cancelou (apertou a tecla de novo ou pulou). A recarga continua contando normalmente.
+function WindBall.cancel(player: Player)
+	removeBall(player)
+end
+
+return WindBall :: Types.AbilityHandler

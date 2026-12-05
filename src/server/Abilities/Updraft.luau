@@ -140,4 +140,4 @@ function Updraft.activate(context: Types.AbilityContext): boolean
 	return true
 end
 
-return Updraft
+return Updraft :: Types.AbilityHandler
