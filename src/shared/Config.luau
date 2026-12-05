@@ -111,13 +111,18 @@ local Config = {
 			PrinceAbilities = { "SuperJump" },
 			PrincePassive = "DoubleJump",
 		},
-		-- Teclas provisórias de cada espaço de habilidade, na ordem da build.
+		-- Teclas de cada espaço de habilidade, na ordem da build.
+		-- Rei: Q, E e R (as 3 habilidades). Príncipe: só Q (a habilidade dele fica no 1º espaço).
 		-- No celular, cada habilidade ganha um botão na tela sozinha.
 		Slots = {
 			{ Key = Enum.KeyCode.Q, GamepadKey = Enum.KeyCode.ButtonX },
 			{ Key = Enum.KeyCode.E, GamepadKey = Enum.KeyCode.ButtonY },
-			{ Key = Enum.KeyCode.F, GamepadKey = Enum.KeyCode.ButtonR1 },
+			{ Key = Enum.KeyCode.R, GamepadKey = Enum.KeyCode.ButtonR1 },
 		},
+		-- Tecla RESERVADA para a habilidade roubada do rei anterior (só o rei usa).
+		-- O roubo de habilidade ainda não existe: por enquanto esta tecla não faz nada
+		-- e não aparece botão no celular. Fica aqui para ninguém usar o F para outra coisa.
+		StolenSlot = { Key = Enum.KeyCode.F, GamepadKey = Enum.KeyCode.ButtonL1 },
 		-- Folga na recarga conferida pelo servidor (segundos), por causa do atraso de conexão.
 		CooldownToleranceSeconds = 0.2,
 		-- Intervalo mínimo entre dois pedidos de habilidade do mesmo jogador (segundos).
@@ -132,14 +137,14 @@ local Config = {
 	-- Cada rei tem 6 habilidades (3 de ataque e controle e 3 de mobilidade) e algumas passivas.
 	Kings = {
 		Air = {
-			Name = "Rei do Ar",
+			Name = "Air King",
 			Abilities = { "AirCurrent", "WindPressure", "Tornado", "SuperJump", "WindBall", "Updraft" },
 			Passives = { "DoubleJump", "LightFeet", "PressureJump" },
 		},
 	},
 
 	-- Habilidades. Cada uma tem:
-	--   Name: nome que aparece na tela
+	--   Name: nome que aparece na tela (em inglês, como toda a interface)
 	--   King: a qual rei pertence (chave da tabela Kings)
 	--   Category: "AttackControl" (ataque e controle) ou "Mobility" (mobilidade)
 	--   CooldownSeconds: recarga (segundos)
@@ -147,14 +152,14 @@ local Config = {
 	-- e os valores próprios de cada uma. Recargas do documento de design (provisórias).
 	Abilities = {
 		AirCurrent = {
-			Name = "Corrente de Ar",
+			Name = "Air Current",
 			King = "Air",
 			Category = "AttackControl",
 			CooldownSeconds = 10,
 			Implemented = false,
 		},
 		WindPressure = {
-			Name = "Pressão de Vento", -- nome provisório
+			Name = "Wind Pressure",
 			King = "Air",
 			Category = "AttackControl",
 			CooldownSeconds = 13,
@@ -168,7 +173,7 @@ local Config = {
 			Implemented = false,
 		},
 		SuperJump = {
-			Name = "Super Pulo",
+			Name = "Super Jump",
 			King = "Air",
 			Category = "Mobility",
 			CooldownSeconds = 5,
@@ -188,7 +193,7 @@ local Config = {
 			SpinSeconds = 0.7,
 		},
 		WindBall = {
-			Name = "Bola de Vento",
+			Name = "Wind Ball",
 			King = "Air",
 			Category = "Mobility",
 			CooldownSeconds = 15,
@@ -227,7 +232,7 @@ local Config = {
 			CheckSeconds = 0.1,
 		},
 		Updraft = {
-			Name = "Corrente Ascendente", -- nome provisório
+			Name = "Updraft",
 			King = "Air",
 			Category = "Mobility",
 			CooldownSeconds = 15,
@@ -264,7 +269,7 @@ local Config = {
 	-- Passivas não têm tecla: disparam sozinhas (ex.: o Pulo Duplo dispara ao pular no ar).
 	Passives = {
 		DoubleJump = {
-			Name = "Pulo Duplo",
+			Name = "Double Jump",
 			King = "Air",
 			CooldownSeconds = 7,
 			Implemented = true,
@@ -275,13 +280,13 @@ local Config = {
 			MinAirSeconds = 0.15,
 		},
 		LightFeet = {
-			Name = "Pés Leves",
+			Name = "Light Feet",
 			King = "Air",
 			CooldownSeconds = 6, -- contada a partir do fim do efeito
 			Implemented = false,
 		},
 		PressureJump = {
-			Name = "Pulo de Pressão", -- nome provisório
+			Name = "Pressure Jump",
 			King = "Air",
 			CooldownSeconds = 15,
 			Implemented = false,

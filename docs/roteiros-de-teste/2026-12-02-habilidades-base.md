@@ -4,6 +4,8 @@ Cobre: base do sistema, Super Pulo, Pulo Duplo, Bola de Vento e Corrente Ascende
 
 Feito no notebook sem o Studio: só passou no `rojo build` e na checagem de tipos. Este roteiro é o primeiro teste de verdade.
 
+> **Atualização 05/12/2026:** este roteiro ficou parcialmente desatualizado. As teclas agora são **Q, E e R** (F fica reservado para a habilidade roubada), os nomes na tela estão em inglês (Super Jump, Wind Ball, Updraft, Double Jump) e a Wind Ball foi refeita (rápida, com curva e cancelamento). Super Jump e Updraft já foram aprovados.
+
 ## Antes de começar
 
 1. `git pull`.

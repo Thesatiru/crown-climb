@@ -4,7 +4,8 @@
 -- Faz três coisas:
 --   1. Lê a build que o servidor publicou nos atributos do jogador (Ability1, Ability2, Ability3
 --      e Passive) e liga uma tecla para cada habilidade:
---        PC: Q, E, F | Controle: X, Y, R1 | Celular: um botão na tela para cada habilidade
+--        PC: Q, E, R | Controle: X, Y, R1 | Celular: um botão na tela para cada habilidade
+--      (F / L1 ficam reservados para a habilidade roubada, que ainda não existe)
 --      (teclas em Config.AbilitySystem.Slots).
 --   2. Ao apertar, só PEDE a habilidade ao servidor (RequestAbility). Quem decide é o servidor
 --      (AbilityService). Quando ele aprova, avisa este cliente (AbilityActivated) e o módulo
@@ -36,20 +37,22 @@ local effects: { [string]: Types.AbilityEffect } = {
 	Updraft = require(script.Parent.Abilities.Updraft),
 }
 
--- Textos do painel provisório.
+-- Textos do painel provisório (a interface do jogo é em inglês).
 local TEXTS = {
-	KingBuild = "Build de rei",
-	PrinceBuild = "Build de príncipe",
+	KingBuild = "King build",
+	PrinceBuild = "Prince build",
 	Slot = "[%s] %s: %s",
-	Passive = "Passiva %s: %s",
-	Ready = "pronta",
+	Passive = "Passive %s: %s",
+	Ready = "ready",
 	Cooldown = "%.1f s",
-	NotImplemented = "ainda não feita",
+	NotImplemented = "not made yet",
+	-- Tecla reservada para a habilidade roubada (o roubo ainda não existe).
+	StolenSlot = "[%s] Stolen: none yet",
 }
 
 local PANEL = {
-	Position = UDim2.new(0, 10, 1, -200),
-	Size = UDim2.new(0, 300, 0, 120),
+	Position = UDim2.new(0, 10, 1, -220),
+	Size = UDim2.new(0, 300, 0, 140),
 	Font = Enum.Font.GothamBold,
 	TextColor = Color3.new(1, 1, 1),
 	BackgroundColor = Color3.fromRGB(20, 20, 30),
@@ -148,6 +151,10 @@ local function updatePanel()
 				table.insert(lines, string.format(TEXTS.Slot, keys.Key.Name, info.Name, describe(abilityId, info)))
 			end
 		end
+	end
+	if isKing then
+		-- Só mostra a tecla reservada; ela ainda não faz nada.
+		table.insert(lines, string.format(TEXTS.StolenSlot, Config.AbilitySystem.StolenSlot.Key.Name))
 	end
 	local passiveId = player:GetAttribute(AbilityCatalog.PASSIVE_ATTRIBUTE)
 	if typeof(passiveId) == "string" then
